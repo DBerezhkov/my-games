@@ -217,7 +217,7 @@ function startReplay(t: Tape, back: () => void, to: string, save = false) {
 function endReplay(whole: boolean) {
   if (!replay) return; const t = replay.tape, back = replayBack, to = replayTo, c = clip; replay.dispose(); replay = clip = null; mode = 'menu'; document.exitPointerLock?.(); apply()
   const n = core.spent, f = core.fails; core.load(core.level.def.n, core.cp, true); core.spent = n; core.fails = f
-  void c?.stop(`Минута до выхода, комната ${t.room}`, whole).then(() => { if (mode !== 'play') core.sound.suspend(true) }); if (!c) core.sound.suspend(true)
+  void c?.stop(`Nice Try, комната ${t.room}`, whole).then(() => { if (mode !== 'play') core.sound.suspend(true) }); if (!c) core.sound.suspend(true)
   show(replayTitle(t), `Попыток: ${t.total}. ${c ? whole ? 'Ролик сохранён в загрузки, он вертикальный, под Shorts.' : 'Запись прервана, ролик не сохранён.' : 'Все сразу, жёлтый дошёл до двери.'}`, [[to, back], ['Ещё раз', () => startReplay(t, back, to)], ...(Clip.type() ? [['Сохранить ролик', () => startReplay(t, back, to, true), 'запишет повтор ещё раз, не закрывай вкладку'] as Item] : [])])
 }
 function table(head: string[], rows: (string | number)[][], mine = -1, go?: (i: number) => void) {
@@ -243,7 +243,7 @@ function mainMenu() {
   home = true; if (!isRooms()) { pick(GAMES.rooms); core.load(save.level) }
   const s = GAMES.rooms.save, fresh = s.open === 1 && s.stats.deaths === 0 && s.level === 1, rooms = (fn: () => void) => () => { pick(GAMES.rooms); fn() }
   const go = el('button', 'play'); go.append(el('span', 'no', String(s.level).padStart(3, '0')), el('b', '', fresh ? 'Начать' : 'Продолжить'), el('small', '', ROOMS[s.level - 1].title)); go.onclick = rooms(() => startAt(s.level))
-  const g = el('div', 'grid'), h = el('h1', 'logo'), sw = el('div', 'switches'); h.append(el('span', '', 'Минута'), el('span', '', 'до выхода')); const hi = el('p', 'sub', `Играет ${nick}`)
+  const g = el('div', 'grid'), h = el('h1', 'logo'), sw = el('div', 'switches'); h.append(el('span', '', 'Nice'), el('span', '', 'Try')); const hi = el('p', 'sub', `Играет ${nick}`)
   g.append(go, tile(['Комнаты', rooms(() => floors(mainMenu)), `пройдено ${Object.keys(runs).length} из ${ROOMS.length}`]), tile(['Комната дня', () => dayBoard(), days[today()] ? 'сегодня пройдена' : 'одна на всех, один зачёт']), tile(['Рейтинг', () => rating(mainMenu), 'кто дальше и быстрее']), tile(['Настройки', () => settings(mainMenu), 'мышь, звук, экран']), tile(['Первые павильоны', () => { pick(GAMES.halls); floors(mainMenu) }, 'старая игра, 10 этажей']))
   sw.append(...[...godItem(mainMenu), ...tipItem(mainMenu)].map(i => tile(i))); if (!fresh) sw.append(tile(['С первой комнаты', rooms(() => { save.stats = newSave().stats; startAt(1) }), 'счёт дублей с нуля']))
   screen('main', h, hi, g, sw.childNodes.length ? sw : undefined); go.focus({ preventScroll: true })

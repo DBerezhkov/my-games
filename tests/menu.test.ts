@@ -19,7 +19,7 @@ it('ник, меню, поле комнат, рейтинг, переключа�
   const name = (v: string) => { const i = ui().querySelector('input')!; i.value = v; i.dispatchEvent(new Event('input')); ui().querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true })) }
   expect(title()).toBe('Кто играет?'); name('  '); await tick(); expect(ui().textContent).toContain('Напиши ник')
   name('аня'); await tick(); expect(ui().textContent).toContain('уже есть в рейтинге'); name('Боря'); await tick()
-  expect(title()).toBe('Минутадо выхода'); expect(ui().querySelector('.play')!.textContent).toContain('007') // старый прогресс у первого ника
+  expect(title()).toBe('NiceTry'); expect(ui().querySelector('.play')!.textContent).toContain('007') // старый прогресс у первого ника
   expect(ui().textContent).not.toContain('Стили графики'); btn('Подсказки').click(); expect(btn('Подсказки').getAttribute('aria-checked')).toBe('false'); btn('Подсказки').click(); btn('Бессмертие').click(); expect(btn('Бессмертие').getAttribute('aria-checked')).toBe('true'); btn('Бессмертие').click()
   btn('Комнаты').click(); expect(ui().querySelectorAll('.cell').length).toBe(200); expect([ui().querySelectorAll('.chap').length, ui().querySelectorAll('.boss').length]).toEqual([10, 10]); expect(ui().querySelector('.cell.now')!.textContent).toBe('7'); btn('Назад').click()
   btn('Рейтинг').click(); await tick(); expect([...ui().querySelectorAll('tr')].map(r => r.children[1].textContent)).toEqual(['Ник', 'Аня', 'Боря']); btn('Аня').click(); expect(title()).toBe('Аня'); expect(ui().querySelectorAll('.cell.best').length).toBe(2); expect(ui().querySelector('.cell')!.textContent).toBe('10:09')

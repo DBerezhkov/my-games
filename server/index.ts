@@ -24,5 +24,5 @@ export function app(root: string, data: string) {
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const at = (p: string) => fileURLToPath(new URL(p, import.meta.url)), port = Number(process.env.PORT ?? 8090)
-  app(at('../dist'), process.env.RAILWAY_VOLUME_MOUNT_PATH ?? at('../data')).listen(port, process.env.HOST, () => console.log(`Минута до выхода: http://localhost:${port}, режим разработчика ${devMode() ? 'включён' : 'выключен'}`))
+  app(at('../dist'), process.env.RAILWAY_VOLUME_MOUNT_PATH ?? at('../data')).listen(port, process.env.HOST, () => console.log(`Nice Try: http://localhost:${port}, режим разработчика ${devMode() ? 'включён' : 'выключен'}`))
 }
