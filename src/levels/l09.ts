@@ -11,7 +11,7 @@ export const l09: LevelDef = {
       id: '09.1', title: 'Квартира с видом', at: [0, 0, 0], cp: { x: 0, y: 0, f: 11 },
       route: [[0, -2.2], [0, 17.5], [0, 33.8], [9, 33.8], [9, 58]],
       build(s) {
-        cabin(s); s.path([[0, 1.2], [0, 6]], 2.4, { h: 2.9, ceil: 'plaster' }); s.room(-5, 5, 7.2, 30, { h: 16 }); s.intro(0, 2.6, 7.14)
+        cabin(s); s.path([[0, 1.2], [0, 6]], 2.4, { h: 2.9, ceil: 'plaster' }); s.room(-5, 5, 7.2, 30, { h: 16 }); s.intro(0, 2.65, 7.14, 0.62)
         for (const f of [12, 20]) s.lamp(0, 14, f, 0xfff6e0, 60, 30, { mesh: false })
         const H = 24, F = s.body(0, 0, H), T = 0.24, k = 'фасад дома'
         F.box(-4.98, 4.98, 0, 4.9, 0, T, 'brick', { kill: k }); F.box(-4.98, 4.98, 8.1, 12, 0, T, 'brick', { kill: k }); F.box(-4.98, -1.4, 4.9, 8.1, 0, T, 'brick', { kill: k }); F.box(1.4, 4.98, 4.9, 8.1, 0, T, 'brick', { kill: k })

@@ -228,11 +228,11 @@ export class Scene {
   die(why: string) { this.L.core.die(why) }
   /** смертельный объём, внутри - уже видимая яма, огонь или лопасти */
   killZone(x0: number, x1: number, y0: number, y1: number, f0: number, f1: number, why: string) { this.tick(() => { if (this.inside(x0, x1, f0, f1, y0, y1)) this.die(why) }) }
-  /** табличка, часы, номер павильона у входа */
-  intro(x: number, y: number, f: number) {
-    this.sign('ДО ВЫХОДА 1 МИН', x, y, f, 2.4, 0.5, 'b', { bg: '#1f6b48', fg: '#f0f4ea' })
-    this.sign(String(this.L.def.n), x + 1.6, y, f, 0.5, 0.5, 'b')
-    this.sign('', x - 1.6, y, f, 0.55, 0.55, 'b', { id: 'clock', draw: (g, w, h) => { g.lineWidth = 10; g.beginPath(); g.arc(w / 2, h / 2, 95, 0, 7); g.stroke(); g.beginPath(); g.moveTo(w / 2, h / 2); g.lineTo(w / 2, h / 2 - 80); g.stroke() } })
+  /** табличка, знак «осторожно», номер павильона у входа; k меньше 1 для узких коридоров */
+  intro(x: number, y: number, f: number, k = 1) {
+    this.sign('ДНЕЙ БЕЗ АВАРИЙ: 0', x, y, f, 2.4 * k, 0.5 * k, 'b', { bg: '#1f6b48', fg: '#f0f4ea' })
+    this.sign(String(this.L.def.n), x + 1.6 * k, y, f, 0.5 * k, 0.5 * k, 'b')
+    this.sign('', x - 1.6 * k, y, f, 0.55 * k, 0.55 * k, 'b', { id: 'danger', bg: '#f0c020', draw: (g, w, h) => { g.lineWidth = 16; g.lineJoin = 'round'; g.beginPath(); g.moveTo(w / 2, 42); g.lineTo(w - 38, h - 48); g.lineTo(38, h - 48); g.closePath(); g.stroke(); g.fillRect(w / 2 - 9, 98, 18, 56); g.fillRect(w / 2 - 9, 168, 18, 18) } })
     this.sfx('clack', x, y, f)
   }
   exitSign(x: number, y: number, f: number, man = false, face: 'b' | 'f' | 'l' | 'r' = 'b') {

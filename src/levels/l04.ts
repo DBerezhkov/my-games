@@ -88,7 +88,7 @@ export const l04: LevelDef = {
         s.box(-3.9, -3.3, 0, 2, 7.8, 9, 'black'); s.cyl(-3.2, 1.5, 8.4, 0.22, 0.25, 'x', 'brass', 14); s.cyl(-2.9, 1.2, 6.6, 0.03, 2.4, 'y', 'steel')
         const red = s.body(-3.3, 2.05, 8.1); red.box(-0.06, 0.06, 0, 0.1, -0.06, 0.06, 'redlamp', { ghost: true }); red.visible = false
         for (let i = 0; i < 4; i++) { const m = new Dummy('steel'); m.root.scale.z = 0.05; m.root.position.copy(s.w(-1.9 - i * 0.55, 0, 15.6)); m.pose({ crouch: i % 2, phase: i, speed: i, air: false }); s.L.root.add(m.root) }
-        const gate = s.body(0, 0, 16.1); gate.box(-0.75, 0.75, 0, 2.4, -0.06, 0.06, 'steel'); s.room(-0.75, 0.75, 16, 17, { h: 2.4 }); s.exitSign(0, 2.8, 15.97)
+        const gate = s.body(0, 0, 16.1); gate.box(-0.75, 0.75, 0, 2.4, -0.06, 0.06, 'steel'); s.room(-0.75, 0.75, 16, 17, { h: 2.4 }); s.exitSign(0, 2.94, 15.97)
         const St = s.body(0, 5.5, 8.5); const kc = St.box(-0.9, 0.9, 0, 1.4, -0.9, 0.9, 'hazard', { kill: 'вырубной штамп' }); St.box(-0.3, 0.3, 1.4, 6, -0.3, 0.3, 'steel'); kc.on = false
         const print = s.body(0, -1, 0); for (const x of [-0.14, 0.14]) print.box(x - 0.08, x + 0.08, 0, 0.012, -0.18, 0.18, 'lamp', { ghost: true })
         // справа тот же фокус показывают на кружке

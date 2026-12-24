@@ -10,7 +10,7 @@ export const l03: LevelDef = {
       id: '03.1', title: 'Осторожно, мокрый пол', at: [0, 0, 0], cp: { x: 5, y: 0, f: 13 },
       route: [[0, -2.2], [0, 8], [5, 8], [5, 15], [8, 17.6], [8, 18.8], [9.5, 19.2], [9.5, 25], [5, 25.6], [5, 32], [-2, 32], [-2, 45.2]],
       build(s) {
-        cabin(s); s.path([[0, 1.2], [0, 8], [5, 8], [5, 14]]); s.intro(0, 2.45, 9.18); alcove(s, 1.2, 4, 'r')
+        cabin(s); s.path([[0, 1.2], [0, 8], [5, 8], [5, 14]]); s.intro(0, 2.5, 9.18, 0.62); alcove(s, 1.2, 4, 'r')
         s.box(-1.19, -1.17, 1.2, 1.45, 0, 9.2, 'blue', { ghost: true })
         s.room(1, 10, 15.2, 18, { h: 3.4 }); s.room(9, 10, 18, 26, { h: 3.4 })
         s.room(1, 9, 18, 26, { y: -4, h: 7.4, floor: 'dark' }); s.room(-8, 1, 18, 26, { y: -4, h: 4.55, floor: 'dark' }); s.killZone(-8, 9, -5, -2.2, 17.9, 26.1, 'водосброс')
@@ -20,7 +20,7 @@ export const l03: LevelDef = {
         for (let f = 18.6; f < 26; f += 1.6) s.box(1, 9, -0.6, -0.45, f - 0.05, f + 0.05, 'steel', { ghost: true })
         for (const [x, f] of [[1.5, 15.7], [2.3, 15.6], [9.5, 15.7]]) { s.box(x - 0.25, x + 0.25, 0, 0.5, f - 0.25, f + 0.25, 'yellow'); s.cyl(x, 0.9, f, 0.02, 1.2, 'y', 'wood') }
         const p = s.body(); p.box(1.02, 8.98, -0.25, 0, 18.02, 25.98, 'white'); p.box(2, 8, 0, 0.012, 19, 25, 'water', { ghost: true })
-        p.box(4.7, 5.3, 0, 0.7, 21.9, 21.95, 'yellow', { pitch: 0.25 }); s.sign('ОСТОРОЖНО\nМОКРЫЙ ПОЛ', 5, 0.42, 21.86, 0.5, 0.4, 'b', { body: p, bg: '#d8a820' }); s.mug(7.2, 0, 20.5, p)
+        p.box(4.7, 5.3, 0, 0.7, 21.9, 21.95, 'yellow', { pitch: 0.25 }); s.sign('ОСТОРОЖНО\nМОКРЫЙ ПОЛ', 5, 0.42, 21.86, 0.5, 0.4, 'b', { body: p, bg: '#d8a820' }).rotation.x = 0.25; s.mug(7.2, 0, 20.5, p)
         const g = s.body(8, 0, 0); g.box(1.05, 8.95, -0.3, -0.22, 18.05, 25.95, 'steel'); g.solid = g.visible = false
         if (s.done) { p.x = -8.2; g.x = 0; g.solid = g.visible = true }
         else s.run(function* () {
@@ -58,7 +58,7 @@ export const l03: LevelDef = {
         for (const f of [8.2, 8.7]) m.box(-0.8, -0.5, 0.15, 0.156, f, f + 0.12, 'dark', { ghost: true })
         s.box(-1.4, 0.2, 0, 0.08, 5.4, 6, 'yellow')
         const gate = s.body(13.4, 0, 11.1); gate.box(-0.85, 0.85, 0, 2.4, -0.05, 0.05, 'steel')
-        s.room(12.55, 14.25, 11, 12, { h: 2.4 }); s.exitSign(13.4, 2.8, 10.98)
+        s.room(12.55, 14.25, 11, 12, { h: 2.4 }); s.exitSign(13.4, 3.1, 10.98)
         const set = (d: number) => { m.x = d; for (const [b, x] of floor) { b.solid = b.visible = x + 0.25 > 5 + d } }
         if (s.done) { set(14); gate.y = 2.5 }
         else {

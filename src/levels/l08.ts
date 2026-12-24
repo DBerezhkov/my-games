@@ -11,7 +11,7 @@ export const l08: LevelDef = {
       id: '08.1', title: 'Гардероб', at: [0, 0, 0], cp: { x: 1.8, y: 0, f: 10.4 },
       route: [[0, -2.2], [0, 8], [2.4, 11], [2.4, 14.6], [0, 16.2], [0, 34.8], [0, 38], [7, 38], [7, 51.2]],
       build(s) {
-        cabin(s); s.path([[0, 1.2], [0, 8]]); s.intro(0, 2.55, 9.16)
+        cabin(s); s.path([[0, 1.2], [0, 8]]); s.intro(0, 2.6, 9.16, 0.62)
         // тележка за стеклом: едет, пока не смотришь
         s.room(1.2, 3.2, 1, 7.4, { h: 2.6 }); s.box(1.22, 1.3, 0, 2.6, 1, 7.4, 'glass', { tag: 'glass' }); const c0 = s.body(2.3, 0, 2); c0.box(-0.4, 0.4, 0.2, 0.9, -0.5, 0.5, 'rust'); const e0 = new Eye(s, c0, -0.42, 1.1, 0, -1, 0); let cd = 1
         s.tick(dt => { e0.update(dt); if (e0.free) { c0.f += cd * 1.4 * dt; if (c0.f > 6.6) cd = -1; if (c0.f < 1.8) cd = 1 } })
@@ -61,7 +61,7 @@ export const l08: LevelDef = {
             s.sfx('ding', 0, 5, 12)
           })
         }
-        s.path([[-3.2, 12.4, 4], [-6, 12.4, 4], [-6, 30, 4], [2, 30, 4], [2, 54, 4]]); s.exitSign(-1.97, 6.8, 12.4, true, 'r')
+        s.path([[-3.2, 12.4, 4], [-6, 12.4, 4], [-6, 30, 4], [2, 30, 4], [2, 54, 4]]); s.exitSign(-1.97, 6.64, 12.4, true, 'r')
         // тележку сзади останавливает взгляд в зеркало
         const m = new Mirror(s, 2, 5.7, 41.1, 2.3, 1, 0); s.box(0.8, 3.2, 6.25, 6.32, 41.1, 41.2, 'steel'); m.obj.position.y = s.w(0, 6.3, 0).y - 0.42; m.c.y = m.obj.position.y; m.obj.scale.y = 0.75; m.h = 0.75
         const c = s.body(2.8, 4, 32); c.box(-0.25, 0.25, 0.1, 0.7, -0.4, 0.4, 'rust', { ghost: true }); c.box(-0.03, 0.03, 0.7, 2, -0.03, 0.03, 'steel', { ghost: true }); const ce = new Eye(s, c, 0, 2.05, 0.05, 0, 1); ce.mirrors.push(m); let q = 1; s.tick(dt => { ce.update(dt); if (ce.free) { c.f += q * dt; if (c.f > 36) q = -1; if (c.f < 31.6) q = 1 } })

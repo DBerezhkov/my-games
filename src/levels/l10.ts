@@ -135,10 +135,10 @@ export const l10: LevelDef = {
         s.box(16.6, 19.4, 0, 1.05, 20.6, 20.75, 'brick'); s.box(16.5, 16.65, 0, 2.9, 20.6, 23.6, 'brick'); s.box(19.35, 19.5, 0, 2.9, 20.6, 23.6, 'brick'); s.box(16.5, 19.5, 2.7, 2.9, 20.6, 23.6, 'brick'); s.box(16.65, 19.35, 1.05, 1.1, 20.4, 20.95, 'wood'); s.lamp(18, 2.55, 22, 0xffe6b0, 10, 7)
         const guard = actor(s, 18, 0, 21.4, (t, m) => { m.pose({ crouch: 0, phase: 0, speed: 0, air: false }); m.root.rotation.y = Math.PI + Math.sin(t * 0.5) * 0.15 }), hat = new THREE.Mesh(new THREE.SphereGeometry(0.165, 12, 8, 0, 7, 0, 1.6), mat('red')); hat.position.y = 1.7; guard.root.add(hat); s.mug(17.4, 1.1, 20.7)
         for (let i = 0; i < 90; i++) { const r = s.body(6 + ((i * 7.3) % 14), 0, 13.2 + ((i * 3.7) % 3.4)); r.box(-0.004, 0.004, 0, 0.35, -0.004, 0.004, 'steam', { ghost: true }); s.tick(() => { r.y = 8 - ((s.t * 11 + i * 1.37) % 8) }) }; s.box(5, 20.8, 0, 1.6, 16.6, 16.66, 'dark')
-        const plate = s.exitSign(18, 1.3, 20.5, true); let took = false
+        const plate = s.exitSign(18, 1.35, 20.5, true); let took = false
         const door = s.body(21.1, 0, 17.4); door.box(-0.05, 0.05, 0, 2.4, 0, 1.4, 'wood')
         const bus = s.body(33, 0, 21); bus.box(-3.6, 3.6, 0.4, 2.8, -1.1, 1.1, 'yellow'); bus.box(-3.4, 3.4, 1.5, 2.3, -1.12, 1.12, 'lamp', { ghost: true }); for (const x of [-2.4, 2.4]) bus.cyl(x, 0.45, 0, 0.45, 2.3, 'f', 'black', 14)
-        const walk = s.body(28, 0, 15); walk.box(-3, 3, 0, 0.15, -1, 1, 'concrete'); walk.cyl(2, 1.3, 0, 0.04, 2.6, 'y', 'steel'); s.sign('СЛЕДУЮЩИЙ\nЧЕРЕЗ 1 МИН', 1.98, 2.3, 0, 1.3, 0.6, 'l', { body: walk, bg: '#1f3b66', fg: '#fff' })
+        const walk = s.body(28, 0, 15); walk.box(-3, 3, 0, 0.15, -1, 1, 'concrete'); walk.cyl(2, 1.3, 0, 0.04, 2.6, 'y', 'steel'); s.sign('СЛЕДУЮЩИЙ\nНЕ ПРИДЁТ', 1.94, 2.3, 0, 1.3, 0.6, 'l', { body: walk, bg: '#1f3b66', fg: '#fff' })
         s.use(18, 1.3, 20.5, () => { took = true; plate.visible = false; s.sfx('click') }, { when: () => !took, r: 2.2 })
         s.use(20.9, 2, 18.1, () => {
           plate.visible = true; plate.position.copy(s.w(20.83, 2.75, 18.1)); plate.rotation.y = -Math.PI / 2; s.sfx('clack', 20.8, 2.7, 18.1); s.L.core.win()

@@ -11,7 +11,7 @@ export const l07: LevelDef = {
       id: '07.1', title: 'Второй в очереди', at: [0, 0, 0], cp: { x: 0, y: 0, f: 9.4 },
       route: [[0, -2.2], [0, 13], [2.5, 17], [2.5, 22.5], [0.9, 23.2], [-2.5, 22.6], [-2.5, 17], [2.5, 17], [2.5, 22.5], [0, 23.6], [0, 32], [9, 32], [9, 36.2]],
       build(s) {
-        cabin(s); s.path([[0, 1.2], [0, 10]]); s.intro(0, 2.5, 11.14); s.room(-4, 4, 11.2, 24.5, { h: 3.4 })
+        cabin(s); s.path([[0, 1.2], [0, 10]]); s.intro(0, 2.55, 11.14, 0.62); s.room(-4, 4, 11.2, 24.5, { h: 3.4 })
         s.room(1.2, 3.4, 3, 8, { h: 2.6, wall: 'white' }); s.box(1.22, 1.3, 0, 2.6, 3, 8, 'glass', { tag: 'glass' })
         // в окне человек идёт рядом и замирает с опозданием
         const hist: number[] = []; const w = actor(s, 2.3, 0, 3.5, (_, m) => { hist.push(s.f); const i = Math.max(0, hist.length - 240), g = Math.max(3.4, Math.min(7.6, hist[i])), v = hist.length > 241 ? Math.abs(hist[i] - hist[i - 1]) * 60 : 0; m.root.position.z = s.w(0, 0, g).z; m.pose({ crouch: 0, phase: g, speed: Math.min(4, v), air: false }) }); w.root.rotation.y = 0
@@ -20,7 +20,7 @@ export const l07: LevelDef = {
         s.box(-1.5, 1.5, 0, 1, 18.2, 21.4, 'greentile'); for (const [a, b, c, d] of [[-1.5, 1.5, 18.2, 18.26], [-1.5, 1.5, 21.34, 21.4], [-1.5, -1.44, 18.2, 21.4], [1.44, 1.5, 18.2, 21.4]]) s.box(a, b, 1, 2.8, c, d, 'glass', { tag: 'glass' }); s.box(-1.5, 1.5, 2.8, 3.4, 18.2, 21.4, 'greentile')
         for (const x of [-0.2, 0.2]) { const l = s.body(x, 2.92, 18.17); l.box(-0.05, 0.05, 0, 0.1, -0.03, 0.03, 'lamp', { ghost: true }); s.tick(() => { l.visible = Math.floor((s.t - (x > 0 ? 0.35 : 0)) * 1.2) % 2 === 0 }) }
         for (const [a, b, c, d] of [[-3.1, -1.9, 16.4, 23.2], [1.9, 3.1, 16.4, 23.2], [-1.9, 1.9, 16.4, 17.6], [-1.9, 1.9, 22, 23.2]]) s.box(a, b, 0, 0.004, c, d, 'concrete', { ghost: true })
-        const gate = s.body(0, 0, 24.6); gate.box(-0.7, 0.7, 0, 2.4, -0.06, 0.06, 'steel'); s.room(-0.7, 0.7, 24.5, 25.8, { h: 2.4 }); s.exitSign(0, 2.85, 24.46, true)
+        const gate = s.body(0, 0, 24.6); gate.box(-0.7, 0.7, 0, 2.4, -0.06, 0.06, 'steel'); s.room(-0.7, 0.7, 24.5, 25.8, { h: 2.4 }); s.exitSign(0, 2.95, 24.46, true)
         const bolts = [0.4, 0.9, 1.4, 1.9].map(y => { const b = s.body(0.75, y, 24.48); b.box(-0.35, 0.35, -0.05, 0.05, -0.03, 0.03, 'brass', { ghost: true }); return b })
         s.box(1.15, 1.35, 0.9, 1.3, 24.35, 24.5, 'black'); const lev = s.body(1.25, 1.1, 24.3); lev.box(-0.03, 0.03, 0, 0.35, -0.03, 0.03, 'red', { ghost: true })
         new Double(s, () => s.f > 13 && s.f < 24.5, () => s.f > 25)

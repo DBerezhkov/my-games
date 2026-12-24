@@ -11,7 +11,7 @@ export function fork(s: Scene, high = false) {
   s.room(1.2, 4.5, 14, 15.6, { h: 3.4 }); s.room(1.2, 4.5, 15.6, 24.6, { y: -8, h: high ? 14.4 : 11.4 }); if (high) s.room(1.2, 4.5, 24.6, 27, { y: 2, h: 3.6 }); else s.room(1.2, 4.5, 24.6, 27, { h: 3.4 })
   s.killZone(1, 4.7, -9, -5, 15.5, 24.7, 'шахта')
   if (!high) s.room(-4.5, 4.5, 27, 31, { h: 3.4 })
-  s.intro(0, 3.4, 13.97)
+  s.intro(0, 3.1, 13.97)
   s.exitSign(2.85, 2.75, 13.96); s.exitSign(-2.85, 2.95, 13.96)
   // холодный дневной свет под потолком
   for (const f of [3, 8]) { s.box(-4.48, -4.44, 3.2, 4.2, f, f + 2.6, 'whiteflat', { ghost: true }); s.lamp(-3.4, 3.8, f + 1.3, 0xbfd4e8, 12, 12, { mesh: false }) }

@@ -237,7 +237,7 @@ export class Room {
     const st = this.o.start ?? [0, 0]; s.room(st[0] - 0.9, st[0] + 0.9, -2, 0, { h: 2.7, floor: 'rubber' })
     let rs: Rect[] = [[-W, W, 0, L]]; for (const c of this.cuts) rs = rs.flatMap(a => sub(a, c)); for (const r of rs) s.box(r[0], r[1], -0.25, 0, r[2], r[3], this.fm)
     const e = this.o.exit ?? [0, L, 'f', 0], c = this.door(e[0], e[1], e[2] ?? 'f', e[3] ?? 0)
-    if (!this.o.noSign) { const sd = e[2] ?? 'f', y = Math.min(h - 0.3, (e[3] ?? 0) + 3.4); s.exitSign(e[0] + (sd === 'l' ? 0.04 : sd === 'r' ? -0.04 : 0), y, e[1] + (sd === 'f' ? -0.06 : sd === 'b' ? 0.06 : 0), this.n % 2 === 0, sd === 'f' ? 'b' : sd === 'b' ? 'f' : sd === 'l' ? 'r' : 'l') }
+    if (!this.o.noSign) { const sd = e[2] ?? 'f', up = (e[3] ?? 0) + 3.7, y = Math.min(h - 0.36, up), z = y < up ? 0.32 : 0.06 /* под низким потолком вывеска висит перед козырьком двери */; s.exitSign(e[0] + (sd === 'l' ? 0.04 : sd === 'r' ? -0.04 : 0), y, e[1] + (sd === 'f' ? -z : sd === 'b' ? z : 0), this.n % 2 === 0, sd === 'f' ? 'b' : sd === 'b' ? 'f' : sd === 'l' ? 'r' : 'l') }
     const skin = s.L.def.theme.look as Skin | undefined; let i5 = 0
     for (let f = 2; f < L; f += 5) { const [c, q] = skin?.lamp(i5++) ?? [0xffe8c8, 13]; const l = s.lamp(this.n % 2 ? 0.0 : 0.8, h - 0.12, f, c, q, 13), i = i5; if (this.world === 'ward') s.tick(() => { const u = this.t * 1.7 + i * 2.3 + this.n; l.on = u % 5 < 0.5 && Math.floor(u * 14) % 2 ? 0.25 : 1 }) }
     if (this.world) furnish(this, this.world)

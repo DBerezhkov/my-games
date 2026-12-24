@@ -1,5 +1,5 @@
 // Снимки игры в отдельном скрытом Chrome со временным профилем: node tests/shots.mjs <папка> <адрес> <сценарий.json>
-// сценарий: [{ name, w, h, nick?, save?, runs?, cfg?, run?: "код в странице", wait?: мс, still?, shots?: число, every?: мс }]
+// сценарий: [{ name, w, h, nick?, save?, halls?, runs?, cfg?, run?: "код в странице", wait?: мс, still?, shots?: число, every?: мс }]
 import { spawn } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -17,7 +17,7 @@ try {
   for (const s of JSON.parse(readFileSync(plan, 'utf8'))) {
     await call('Emulation.setDeviceMetricsOverride', { width: s.w, height: s.h, deviceScaleFactor: 1, mobile: false }); await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: s.still ? 'reduce' : 'no-preference' }] })
     await call('Page.navigate', { url: url + '/favicon.png' }); await sleep(300)
-    const K = 'minuta-do-vyhoda'; await js(`localStorage.clear(); ${s.nick ? `localStorage.setItem('${K}-nick', ${JSON.stringify(s.nick)});` : ''} ${s.save ? `localStorage.setItem('${K}-100-' + ${JSON.stringify((s.nick ?? '').toLowerCase())}, ${JSON.stringify(JSON.stringify(s.save))});` : ''} ${s.runs ? `localStorage.setItem('${K}-runs-' + ${JSON.stringify((s.nick ?? '').toLowerCase())}, ${JSON.stringify(JSON.stringify(s.runs))});` : ''} localStorage.setItem('${K}-cfg', ${JSON.stringify(JSON.stringify({ full: false, ...s.cfg }))})`)
+    const K = 'minuta-do-vyhoda'; await js(`localStorage.clear(); ${s.nick ? `localStorage.setItem('${K}-nick', ${JSON.stringify(s.nick)});` : ''} ${s.save ? `localStorage.setItem('${K}-100-' + ${JSON.stringify((s.nick ?? '').toLowerCase())}, ${JSON.stringify(JSON.stringify(s.save))});` : ''} ${s.halls ? `for (const k of ['${K}', '${K}-' + ${JSON.stringify((s.nick ?? '').toLowerCase())}]) localStorage.setItem(k, ${JSON.stringify(JSON.stringify(s.halls))});` : ''} ${s.runs ? `localStorage.setItem('${K}-runs-' + ${JSON.stringify((s.nick ?? '').toLowerCase())}, ${JSON.stringify(JSON.stringify(s.runs))});` : ''} localStorage.setItem('${K}-cfg', ${JSON.stringify(JSON.stringify({ full: false, ...s.cfg }))})`)
     await call('Page.navigate', { url }); for (let i = 0; i < 100; i++) { await sleep(150); if ((await js("!!document.querySelector('#ui.on .play, #ui.on form')")).result?.result?.value) break } await sleep(900); if (s.run) { const r = await js(s.run); if (r.result?.exceptionDetails) errors.push(s.name + ': ' + r.result.exceptionDetails.exception?.description); else if (r.result?.result?.value !== undefined) console.log(s.name, JSON.stringify(r.result.result.value)) } await sleep(s.wait ?? 600)
     for (let i = 0; i < (s.shots ?? 1); i++) { if (i) await sleep(s.every ?? 300); const p = await call('Page.captureScreenshot', { format: 'png' }); writeFileSync(join(out, s.name + (s.shots ? '-' + i : '') + '.png'), Buffer.from(p.result.data, 'base64')) }
   }

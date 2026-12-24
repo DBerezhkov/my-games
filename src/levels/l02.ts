@@ -14,7 +14,7 @@ export const l02: LevelDef = {
       build(s) {
         cabin(s)
         s.room(-2.45, 2.45, 0, 16.2, { h: 3.7 }); s.room(-2.45, 2.45, 16.2, 22, { h: 3.7 }); s.room(2.45, 3.8, 0.6, 9.4, { h: 3.7 })
-        s.intro(0, 3.35, 16.05); s.lamp(0, 3.55, 4); s.lamp(0, 3.55, 11); s.lamp(0, 3.55, 19)
+        s.intro(0, 3.35, 15.94); s.lamp(0, 3.55, 4); s.lamp(0, 3.55, 11); s.lamp(0, 3.55, 19)
         alcove(s, -2.45, 7, 'l')
         s.box(2.9, 3.2, 0, 1.05, 1.2, 9, 'wood'); s.box(2.8, 3.3, 1.05, 1.1, 1.2, 9, 'brass')
         s.cyl(0, 3.1, 16.3, 0.34, 4.8, 'x', 'steel', 12); s.box(-2.45, 2.45, 2.72, 3.7, 16.75, 16.85, 'dark')
@@ -108,7 +108,7 @@ export const l02: LevelDef = {
         const aug = s.body(0, -3.4, 7.9); aug.box(-0.95, 0.95, -0.12, 0.12, -0.5, 0.5, 'steel', { ghost: true }); s.tick(dt => { aug.pitch += dt * 4 })
         s.lamp(0, 3.45, 3.4); s.lamp(-2, 3.45, 9); s.lamp(0, 8.6, 14, 0xffe2b0, 10, 10); s.box(-0.9, 0.9, 0.01, 0.05, 9.2, 9.26, 'lamp', { ghost: true })
         s.box(-1, 1, 0, 0.012, 6.78, 6.84, 'steel', { ghost: true })
-        s.sign('3', -2.98, 0.3, 8, 0.3, 0.4, 'r'); s.box(-2.99, -2.95, 0.02, 0.8, 7.5, 8.5, 'cabinet', { ghost: true })
+        s.sign('3', -2.94, 0.3, 8, 0.3, 0.4, 'r'); s.box(-2.99, -2.95, 0.02, 0.8, 7.5, 8.5, 'cabinet', { ghost: true })
         const lidA = s.body(-0.5, 0, 7.9), lidB = s.body(0.5, 0, 7.9); for (const l of [lidA, lidB]) l.box(-0.5, 0.5, -0.1, 0, -1.1, 1.1, 'metal')
         const top = Math.atan2(5.4, 7.5), M = s.body(0, 5.4, 16.5), Q = s.body(0, 5.4, 16.5)
         for (let i = 0; i < 30; i++) M.box(-0.98, 0.98, -5.4 + i * 0.18, -5.4 + (i + 1) * 0.18, -7.5 + i * 0.25, -7.5 + (i + 1) * 0.25 + 0.03, i === 2 ? 'dark' : 'black', { tag: i >= 2 ? 'pedal' : 'low' })
