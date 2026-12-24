@@ -27,7 +27,7 @@ it('ник, меню, поле комнат, рейтинг, переключа�
   btn('Комната дня').click(); await tick(); expect(title()).toBe('Комната дня'); expect(ui().textContent).toContain('ещё никто'); btn('Начать забег').click(); expect(ui().classList.contains('on')).toBe(false)
   dispatchEvent(new Event('blur')); expect(title()).toBe('Комната дня'); expect(ui().textContent).toContain('Выход счёт не сбросит'); btn('В главное меню').click(); expect(ui().querySelector('.play')!.textContent).toContain('007') // прогресс комнат не тронут
   btn('Настройки').click(); expect(ui().querySelectorAll('label').length).toBe(9); btn('Назад').click()
-  btn('Первые павильоны').click(); expect(ui().querySelectorAll('.halls .tile').length).toBe(10); btn('Назад').click()
+  expect(ui().textContent).not.toContain('павильон'); btn('Комнаты').click(); btn('Бонус').click(); expect(ui().querySelectorAll('.halls .tile').length).toBe(10); btn('Назад').click(); expect(title()).toBe('Комнаты'); btn('Назад').click(); expect(ui().querySelector('.play')!.textContent).toContain('007')
   btn('Комнаты').click(); btn('150.').click(); expect(ui().classList.contains('on')).toBe(false)
   dispatchEvent(new Event('blur')); expect(title()).toBe('Пауза'); expect(ui().textContent).toContain('150'); btn('Продолжить').click(); await tick(); expect(ui().classList.contains('on')).toBe(false)
   // прошёл комнату с одной гибелью: V показывает повтор, он сам кончается и возвращает в игру

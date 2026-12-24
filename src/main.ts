@@ -244,7 +244,7 @@ function mainMenu() {
   const s = GAMES.rooms.save, fresh = s.open === 1 && s.stats.deaths === 0 && s.level === 1, rooms = (fn: () => void) => () => { pick(GAMES.rooms); fn() }
   const go = el('button', 'play'); go.append(el('span', 'no', String(s.level).padStart(3, '0')), el('b', '', fresh ? 'Начать' : 'Продолжить'), el('small', '', ROOMS[s.level - 1].title)); go.onclick = rooms(() => startAt(s.level))
   const g = el('div', 'grid'), h = el('h1', 'logo'), sw = el('div', 'switches'); h.append(el('span', '', 'Nice'), el('span', '', 'Try')); const hi = el('p', 'sub', `Играет ${nick}`)
-  g.append(go, tile(['Комнаты', rooms(() => floors(mainMenu)), `пройдено ${Object.keys(runs).length} из ${ROOMS.length}`]), tile(['Комната дня', () => dayBoard(), days[today()] ? 'сегодня пройдена' : 'одна на всех, один зачёт']), tile(['Рейтинг', () => rating(mainMenu), 'кто дальше и быстрее']), tile(['Настройки', () => settings(mainMenu), 'мышь, звук, экран']), tile(['Первые павильоны', () => { pick(GAMES.halls); floors(mainMenu) }, 'старая игра, 10 этажей']))
+  g.append(go, tile(['Комнаты', rooms(() => floors(mainMenu)), `пройдено ${Object.keys(runs).length} из ${ROOMS.length}`]), tile(['Комната дня', () => dayBoard(), days[today()] ? 'сегодня пройдена' : 'одна на всех, один зачёт']), tile(['Рейтинг', () => rating(mainMenu), 'кто дальше и быстрее']), tile(['Настройки', () => settings(mainMenu), 'мышь, звук, экран']))
   sw.append(...[...godItem(mainMenu), ...tipItem(mainMenu)].map(i => tile(i))); if (!fresh) sw.append(tile(['С первой комнаты', rooms(() => { save.stats = newSave().stats; startAt(1) }), 'счёт дублей с нуля']))
   screen('main', h, hi, g, sw.childNodes.length ? sw : undefined); go.focus({ preventScroll: true })
 }
@@ -259,12 +259,13 @@ function pauseMenu() {
   ])
 }
 function floors(back: () => void) {
-  if (isRooms()) return show('Комнаты', '', [['Назад', back]], field(n => {
+  const bonus = dev || save.open > PER // старые десять павильонов: награда за первого босса
+  if (isRooms()) { show('Комнаты', '', [['Назад', back], ...(back === mainMenu ? [['Бонус: павильоны', () => { pick(GAMES.halls); floors(() => { pick(GAMES.rooms); core.load(save.level); floors(mainMenu) }) }, bonus ? '10 больших этажей' : `откроются после комнаты ${PER}`] as Item] : [])], field(n => {
     const ok = n <= save.open || dev, q = runs[n]
     return { cls: `${q ? 'done' : ok ? 'open' : 'shut'}${n === save.level ? ' now' : ''}`, note: q && clock(q[0]), info: ok ? `${n}. ${ROOMS[n - 1].title}${q ? `. Твоё время ${clock(q[0])}, дублей ${q[1]}` : ''}` : `${n}. Ещё закрыта`, go: ok ? () => startAt(n) : undefined }
-  }, `Пройдено ${Object.keys(runs).length} из ${ROOMS.length}. Зелёные пройдены, жёлтая рамка там, где ты остановился.`))
+  }, `Пройдено ${Object.keys(runs).length} из ${ROOMS.length}. Зелёные пройдены, жёлтая рамка там, где ты остановился.`)); const q = [...ui.querySelectorAll<HTMLButtonElement>('nav .tile')].find(t => t.textContent!.startsWith('Бонус')); if (q) q.disabled = !bonus; return }
   const g = el('div', 'halls'); game.levels.forEach(l => { const ok = l.n <= save.open, q = tile([ok ? l.title : 'Закрыт', () => startAt(l.n), `павильон ${num(l.n)}`]); q.disabled = !ok; g.append(q) })
-  show('Первые павильоны', 'Старая игра: десять этажей по три ловушки', [['Назад', back]], g)
+  show('Бонус: павильоны', 'Десять больших этажей по три ловушки', [['Назад', back]], g)
 }
 function settings(back: () => void) {
   const g = el('div', 'set')

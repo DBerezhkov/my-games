@@ -14,7 +14,7 @@ it('режим разработчика выключен: нет бессмер�
   const load = vi.spyOn(Core.prototype, 'load'); await import('../src/main'); await tick()
 await tick(); expect(ui().querySelector('input')).toBeNull(); expect(ui().textContent).toContain('Играет гость') // ник с прошлого раза, не спрашиваем
   const core = load.mock.contexts[0] as Core; expect(ui().querySelector('.play')!.textContent).toContain('007'); for (const t of ['Бессмертие', 'Подсказки', 'Режим разработчика', 'Стили']) expect(ui().textContent).not.toContain(t)
-  btn('Комнаты').click(); expect(ui().querySelectorAll('.cell:not([aria-disabled])').length).toBe(7); btn('150.')?.click(); btn('8.')?.click(); expect(ui().classList.contains('on')).toBe(true); btn('7.').click(); expect(ui().classList.contains('on')).toBe(false); expect(core.level.def.n).toBe(7)
+  btn('Комнаты').click(); expect(ui().querySelectorAll('.cell:not([aria-disabled])').length).toBe(7); expect((btn('Бонус') as HTMLButtonElement).disabled).toBe(true); btn('150.')?.click(); btn('8.')?.click(); expect(ui().classList.contains('on')).toBe(true); btn('7.').click(); expect(ui().classList.contains('on')).toBe(false); expect(core.level.def.n).toBe(7)
   for (const code of ['F1', 'F2', 'F3', 'BracketRight']) dispatchEvent(new KeyboardEvent('keydown', { code })); await new Promise(r => setTimeout(r, 200)); expect([core.god, core.peek, core.level.def.n]).toEqual([false, false, 7]); expect(document.getElementById('tip')!.style.display).toBe('none')
   dispatchEvent(new Event('blur')); expect(ui().textContent).toContain('Пауза'); expect(ui().textContent).not.toContain('Бессмертие'); expect(ui().textContent).not.toContain('Пропустить')
 }, 60000)
