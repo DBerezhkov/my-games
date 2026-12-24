@@ -15,7 +15,7 @@ export const WORLDS: World[] = [
   { id: 'plant', st: 'real', light: { sky: 0xc8a888, ground: 0x3a2c22, amb: 0.8, fog: 0x1c130d, far: 38 }, lamp: [[0xffb060, 10], [0xffc890, 8]], sun: [0xffc48a, 1.4] },
   { id: 'neon', st: 'neon', light: { sky: 0x9aa8ff, ground: 0x30204a, amb: 0.8, fog: 0x0a0818, far: 45 }, lamp: [[0x9a7cff, 9], [0x38c8ff, 9]], sun: [0x8f9cff, 0.7] },
   { id: 'ward', st: 'real', light: { sky: 0xb4c8b8, ground: 0x3c443a, amb: 0.75, fog: 0x101610, far: 36 }, lamp: [[0xd4f0d0, 9]], sun: [0xd8ecd4, 1.2] },
-  { id: 'toy', st: 'toy', light: { sky: 0xffffff, ground: 0xc0a890, amb: 1.05, fog: 0x4a5a70, far: 70 }, lamp: [[0xfff1dc, 3.6]], sun: [0xfff4e4, 1.4] },
+  { id: 'toy', st: 'toy', light: { sky: 0xffffff, ground: 0xc0a890, amb: 0.78, fog: 0x4a5a70, far: 70 }, lamp: [[0xfff1dc, 3]], sun: [0xfff4e4, 1.05] },
   { id: 'space', st: 'real', light: { sky: 0xb8d0ff, ground: 0x2a3040, amb: 0.6, fog: 0x080c16, far: 50 }, lamp: [[0xcfe2ff, 6], [0x8fbcff, 6]], sun: [0xdce8ff, 0.9] },
   { id: 'temple', st: 'real', light: { sky: 0xe0b888, ground: 0x4a3520, amb: 0.7, fog: 0x1a1008, far: 36 }, lamp: [[0xff9a3c, 9]], sun: [0xffc078, 1.3] },
   { id: 'sim', st: 'neon', light: { sky: 0x90ffd0, ground: 0x103028, amb: 0.75, fog: 0x030a08, far: 45 }, lamp: [[0x40ffb0, 8], [0x60c8ff, 8]], sun: [0xa8ffe0, 0.7] },

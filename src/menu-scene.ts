@@ -59,6 +59,6 @@ export class MenuScene {
     if (!this.still && this.fall < 0 && (this.idle += dt) > this.next) this.fall = 0 // минутка покоя: одна плитка тихо срывается
     if (this.fall >= 0 && this.fall < 2) { this.fall += dt; const q = this.loose, t = this.fall; if (t < 0.5) q.rotation.z = -0.12 * (t / 0.5) ** 2; else { const k = t - 0.5; q.position.y = -0.2 - 5 * k * k; q.position.x += dt * 0.35; q.rotation.z = -0.12 - k * 2.2; q.rotation.x += dt * 0.7 } if (t >= 2) q.visible = false; this.dirty = true }
     if (!this.dirty) return
-    this.dirty = false; this.frame(); this.r.render(this.s, this.cam)
+    this.dirty = false; this.r.shadowMap.needsUpdate = true; this.frame(); this.r.render(this.s, this.cam)
   }
 }

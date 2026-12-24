@@ -40,7 +40,7 @@ const panel = () => dev && (import.meta.env.DEV || new URLSearchParams(location.
 function fit(s: Save) { if (s.level > s.open) { s.level = s.open; s.cp = 0 } }
 
 const renderer = new THREE.WebGLRenderer({ canvas: $('c') as HTMLCanvasElement, antialias: true, powerPreference: 'high-performance' })
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false // тени пересчитываем, только когда что-то сдвинулось
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(75, 1, 0.06, 140)
 const hemi = new THREE.HemisphereLight(0xffffff, 0x404040, 1); scene.add(hemi)
 // в новых стилях над комнатой стоит ещё одна лампа с тенью, потолок ей не мешает
@@ -54,7 +54,11 @@ function sunny(l: Level) {
   roof = Math.max(...l.rooms.map(r => Math.max(r.y0, r.y1) + r.h)); shades = l.bodies.filter(b => b !== l.st && b.cols.length).map(b => ({ b, m: b.group.children.filter(o => o.castShadow) as THREE.Mesh[] })).filter(q => q.m.length)
 }
 /** спрятанное над потолком тени не даёт: иначе по ней видно, куда упадёт */
-function shade() { for (const { b, m } of shades) { const on = b.cols.some(c => c.min.y < roof - 0.01); if (m[0].castShadow !== on) for (const q of m) q.castShadow = on } }
+let still = 0, pose = ''
+function shade() {
+  let now = ''; for (const { b } of shades) if (b.moved || !b.visible) now += b.moved ? 'm' : '-'; else now += '+'
+  still = now !== pose || now.includes('m') ? 0 : still + 1; pose = now; if (still < 3) renderer.shadowMap.needsUpdate = true
+  for (const { b, m } of shades) { const on = b.cols.some(c => c.min.y < roof - 0.01); if (m[0].castShadow !== on) for (const q of m) q.castShadow = on } }
 const pool = Array.from({ length: 8 }, () => { const l = new THREE.PointLight(0xffffff, 0, 10, 1.6); scene.add(l); return { l, lamp: null as Lamp | null } })
 const core = new Core(game.levels, save)
 const lobby = new MenuScene(renderer)
@@ -152,7 +156,8 @@ let sceneHint = ''; const dark = document.createElement('div'); dark.id = 'dark'
 function stage(l: Level) {
   level = l; blood.clear(); scene.add(l.root); sunny(l); const t = l.def.theme
   hemi.color.set(t.sky); hemi.groundColor.set(t.ground); hemi.intensity = t.amb; scene.fog = new THREE.Fog(t.fog, 14 * l.st.k, (t.far ?? 45) * l.st.k); scene.background = new THREE.Color(t.fog)
-  pool.forEach(p => { p.lamp = null }); colliders = null
+  // шейдер считает каждую включённую лампу, даже погашенную: держим ровно столько, сколько есть в комнате
+  const n = l.lamps.filter(q => q.int > 0).length; pool.forEach((p, i) => { p.lamp = null; p.l.visible = i < n }); still = 0; colliders = null
 }
 core.onLevel = (l, again) => {
   const n = l.def.n; demo = 0; if (!again) whyT = numT = 0
@@ -331,7 +336,7 @@ function settings(back: () => void) {
   const g = el('div', 'set')
   const row = (t: string, k: 'sens' | 'fov' | 'vol' | 'music' | 'voice' | 'scale', a: number, b: number, st: number, f: (v: number) => string) => {
     const l = document.createElement('label'), i = document.createElement('input'), o = document.createElement('span'); i.type = 'range'; i.min = String(a); i.max = String(b); i.step = String(st); i.value = String(cfg[k]); o.textContent = f(cfg[k])
-    i.oninput = () => { cfg[k] = +i.value; o.textContent = f(cfg[k]); write(CFG, cfg); apply() }; l.append(t, i, o); g.append(l)
+    i.oninput = () => { cfg[k] = +i.value; if (k === 'scale') auto = 1; o.textContent = f(cfg[k]); write(CFG, cfg); apply() }; l.append(t, i, o); g.append(l)
   }
   const flag = (t: string, k: 'calm' | 'toggle' | 'full' | 'talk' | 'subs' | 'tips' | 'journal') => { const l = document.createElement('label'), i = document.createElement('input'); i.type = 'checkbox'; i.checked = cfg[k]; i.onchange = () => { cfg[k] = i.checked; duck = false; write(CFG, cfg) }; l.append(t, i); g.append(l) }
   row('Чувствительность мыши', 'sens', 0.2, 3, 0.05, v => v.toFixed(2)); row('Поле зрения', 'fov', 55, 100, 1, v => String(v)); row('Громкость', 'vol', 0, 1, 0.05, v => Math.round(v * 100) + '%'); row('Музыка', 'music', 0, 1, 0.05, v => v ? Math.round(v * 100) + '%' : 'нет'); row('Громкость ведущего', 'voice', 0, 1, 0.05, v => v ? Math.round(v * 100) + '%' : 'нет'); row('Чёткость картинки', 'scale', 0.5, 1.5, 0.1, v => v.toFixed(1))
@@ -343,9 +348,9 @@ function credits() {
   mode = 'menu'; document.exitPointerLock(); core.sound.suspend(true); const s = save.stats
   show('Смена окончена', `Время: ${min(s.time)}. Дублей: ${s.deaths}. Лучший отрезок без брака: ${min(s.best)}.`, [['Новая смена', () => { save.stats = newSave().stats; startAt(1) }], [isRooms() ? 'Комнаты' : 'Павильоны', () => floors(credits)], ...(isRooms() ? [['Рейтинг', () => rating(credits)] as Item] : []), ['В главное меню', () => { core.won = false; core.load(1); mainMenu() }]])
 }
-/** авточёткость: меньше 50 кадров две секунды подряд - рисуем на ступень мельче, до 60% */
-let auto = 1, slowT = 0
-function ease(dt: number) { slowT = fps < 50 ? slowT + dt : 0; if (slowT > 2 && auto > 0.61) { auto -= 0.1; slowT = 0; fps = 60; renderer.setPixelRatio(Math.min(2, devicePixelRatio) * cfg.scale * auto) } }
+/** авточёткость: меньше 50 кадров полторы секунды подряд - рисуем мельче, до половины. Подобранное помним, при следующем запуске пробуем на ступень чётче */
+const AUTO = KEY + '-auto'; let auto = Math.min(1, Math.max(0.5, Number(localStorage.getItem(AUTO)) || 0.9) + 0.1), slowT = 0
+function ease(dt: number) { slowT = fps < 50 ? slowT + dt : 0; if (slowT > 1.5 && auto > 0.51) { auto = Math.max(0.5, auto - (fps < 38 ? 0.2 : 0.1)); slowT = 0; fps = 60; try { localStorage.setItem(AUTO, String(auto)) } catch { /* хранилище закрыто */ } renderer.setPixelRatio(Math.min(2, devicePixelRatio) * cfg.scale * auto) } }
 function apply() { music.volume = cfg.music; if (clip) return; camera.fov = cfg.fov; core.halfFov = cfg.fov / 2; core.sound.setVolume(cfg.vol); renderer.setPixelRatio(Math.min(2, devicePixelRatio) * cfg.scale * auto); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); lobby.redraw() }
 addEventListener('resize', apply)
 
@@ -354,9 +359,9 @@ const lp = new THREE.Vector3()
 function lights(dt: number) {
   const K = level.st.k, q = 2.2 * K ** 1.6 // лампы дальше от пола и друг от друга, светят сильнее
   const pos = (l: Lamp) => { if (l.body) lp.copy(l.pos).applyQuaternion(l.body.group.quaternion).add(l.body.group.position); else lp.copy(l.pos); lp.x *= K; lp.z *= K; return lp }
-  const near = level.lamps.filter(l => l.int > 0).map(l => ({ l, d: pos(l).distanceTo(camera.position) - l.dist * K * 0.6 })).sort((a, b) => a.d - b.d).slice(0, pool.length).map(q => q.l)
+  const near = level.lamps.filter(l => l.int > 0).map(l => ({ l, d: pos(l).distanceTo(camera.position) - l.dist * K * 0.6 })).sort((a, b) => a.d - b.d).slice(0, pool.filter(p => p.l.visible).length).map(q => q.l)
   for (const p of pool) if (p.lamp && !near.includes(p.lamp)) { p.l.intensity *= Math.exp(-dt * 14); if (p.l.intensity < 0.3) p.lamp = null }
-  for (const l of near) if (!pool.some(p => p.lamp === l)) { const p = pool.find(q => !q.lamp); if (p) { p.lamp = l; p.l.intensity = level.time < 0.2 ? l.int * q : 0; p.l.color.set(l.color); p.l.distance = l.dist * 1.6 * K } }
+  for (const l of near) if (!pool.some(p => p.lamp === l)) { const p = pool.find(q => !q.lamp && q.l.visible); if (p) { p.lamp = l; p.l.intensity = level.time < 0.2 ? l.int * q : 0; p.l.color.set(l.color); p.l.distance = l.dist * 1.6 * K } }
   for (const p of pool) if (p.lamp) { p.l.position.copy(pos(p.lamp)); if (near.includes(p.lamp)) p.l.intensity += (p.lamp.int * p.lamp.on * q - p.l.intensity) * Math.min(1, dt * 14) } else p.l.intensity = 0
 }
 
