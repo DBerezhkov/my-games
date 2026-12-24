@@ -69,7 +69,7 @@ export class Core {
   }
   win() {
     if (this.won) return
-    this.won = true; this.save.won = true; this.save.level = 1; this.save.cp = 0; this.save.open = this.levels.length
+    this.won = true; this.save.won = true; this.save.level = 1; this.save.cp = 0; if (!this.peek) this.save.open = this.levels.length
     this.onSave(this.save); this.onWin()
   }
   next() { if (this.won || this.pending) return; const n = this.level.def.n; this.onPass(n, this.spent, this.fails); if (n === this.levels.length) this.win(); if (!this.pending && n < this.levels.length) this.pending = () => this.load(n + 1, 0, false) }
