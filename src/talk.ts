@@ -56,6 +56,8 @@ export class Talk {
     if (fails >= 5) return this.say('hard', n)
     return fails === 0 && this.clean++ % 3 === 0 ? this.say('clean', n) : null
   }
+  /** реплика сценки звучит всегда */
+  cue(k: Cue): Line { this.spoke = this.now(); return { id: `${k}-1`, text: LINES[k][1][0] } }
   enter(n: number): Line | null { return isBoss(n) ? this.say('bossin', n) : null }
 }
 /** пояснение под названием комнаты: новая глава или босс */

@@ -52,7 +52,7 @@ export class MenuScene {
   /** дверь всегда попадает в нужное место экрана: на широком справа, на телефоне справа сверху */
   private frame() {
     const w = innerWidth, h = innerHeight, c = this.cam, slim = w / h < 0.9; c.aspect = w / h; c.fov = slim ? 54 : 38; c.position.set(slim ? 3.6 : 4.5, 1.72, slim ? 9.2 : 8.7); c.rotation.set(0, slim ? 0.2 : 0.36, 0, 'YXZ'); c.updateProjectionMatrix(); c.updateMatrixWorld()
-    const p = new THREE.Vector3(DOOR.x, DOOR.h / 2, 0).project(c); c.projectionMatrix.elements[8] += p.x - (slim ? 0.46 : 0.52); c.projectionMatrix.elements[9] += p.y - (slim ? 0.46 : 0.1); c.projectionMatrixInverse.copy(c.projectionMatrix).invert()
+    const p = new THREE.Vector3(DOOR.x, DOOR.h / 2, 0).project(c); c.projectionMatrix.elements[8] += p.x - (slim ? 0.46 : 0.52); c.projectionMatrix.elements[9] += p.y - (slim ? 0.34 : 0.1); c.projectionMatrixInverse.copy(c.projectionMatrix).invert()
   }
   tick(dt: number) {
     if (this.open !== this.want) { const d = this.want - this.open; this.open = Math.abs(d) < 0.004 ? this.want : this.open + d * Math.min(1, dt * 9); this.turn(); this.dirty = true }

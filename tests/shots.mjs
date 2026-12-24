@@ -6,11 +6,12 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 const [out, url, plan] = process.argv.slice(2), dir = mkdtempSync(join(tmpdir(), 'nice-try-')), port = 9300 + process.pid % 600
 const chrome = spawn('google-chrome', ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${dir}`, '--no-first-run', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio', '--hide-scrollbars', 'about:blank'], { stdio: 'ignore' })
+for (const k of ['SIGTERM', 'SIGINT']) process.on(k, () => { chrome.kill(); process.exit(1) })
 const sleep = ms => new Promise(r => setTimeout(r, ms))
 try {
   let tab; for (let i = 0; i < 60 && !tab; i++) { await sleep(250); tab = await fetch(`http://127.0.0.1:${port}/json`).then(r => r.json()).then(l => l.find(t => t.type === 'page')).catch(() => null) }
   const ws = new WebSocket(tab.webSocketDebuggerUrl); await new Promise(r => { ws.onopen = r }); let id = 0; const wait = new Map(), errors = []
-  ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id) { wait.get(m.id)?.(m); wait.delete(m.id) } else if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text) }
+  ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id) { wait.get(m.id)?.(m); wait.delete(m.id) } else if (m.method === 'Page.javascriptDialogOpening') call('Page.handleJavaScriptDialog', { accept: true }); else if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text) }
   const call = (method, params = {}) => new Promise(r => { wait.set(++id, r); ws.send(JSON.stringify({ id, method, params })) }), js = c => call('Runtime.evaluate', { expression: c, awaitPromise: true, returnByValue: true, userGesture: true })
   await call('Page.enable'); await call('Runtime.enable')
   for (const s of JSON.parse(readFileSync(plan, 'utf8'))) {

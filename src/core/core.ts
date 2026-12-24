@@ -25,6 +25,11 @@ export class Core {
   won = false
   /** бессмертие: ловушки срабатывают, но игрока не трогают. cheat - тренировка: было бессмертие или комната ещё закрыта. Держится через гибели до чистого рестарта, в зачёт не идёт */
   god = false; cheat = false
+  /** для сценок: камера вверх ногами и затемнение, управление на паузе, спокойный режим без вращений */
+  view = { roll: 0, lift: 0, dark: 0 }; frozen = false; calm = false; input: Input = noInput()
+  onTurn: (yaw: number, pitch: number) => void = () => {}
+  onLine: (cue: 'mama') => void = () => {}
+  hint: (text: string) => void = () => {}
   onSpared: (why: string) => void = () => {}
   private base = 0; private keep = [new THREE.Vector3(), new THREE.Vector3()]
   /** половина вертикального угла обзора, градусы */
@@ -45,7 +50,7 @@ export class Core {
   load(n: number, cp = 0, resumed = cp > 0) {
     const def = this.levels[n - 1]
     const again = this.level?.def === def && resumed
-    this.level?.dispose()
+    this.level?.dispose(); this.view = { roll: 0, lift: 0, dark: 0 }; this.frozen = false; this.hint('')
     this.sound.stopAll()
     const shut = n > this.save.open; this.dying = 0; this.cheat = shut || (again && this.cheat); this.cp = cp; this.resumed = resumed; this.useTarget = null; this.pending = null
     const c = cp === 0 && !resumed && def.start ? def.start : def.scenes[cp].cp, at = cp === 0 && !resumed && def.start ? [0, 0, 0] : def.scenes[cp].at
@@ -73,6 +78,7 @@ export class Core {
   next() { if (this.won || this.pending) return; const n = this.level.def.n; this.onPass(n, this.spent, this.fails); if (!this.cheat && n < this.levels.length) this.save.open = Math.max(this.save.open, n + 1); if (n === this.levels.length) this.win(); if (!this.pending && n < this.levels.length) this.pending = () => this.load(n + 1, 0, false) }
 
   tick(inp: Input) {
+    this.input = inp; if (this.frozen) inp = { ...noInput(), yaw: inp.yaw, pitch: inp.pitch }
     const dt = Level.DT, L = this.level, p = this.player, st = this.save.stats
     if (!this.won) { st.time += dt; this.spent += dt; st.streak += dt; st.best = Math.max(st.best, st.streak) }
     if (this.god) this.cheat = true

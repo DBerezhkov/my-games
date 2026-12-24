@@ -20,6 +20,7 @@ import { Music } from './core/music'
 import { Clip, Replay } from './replay'
 import { heading, type Line, Talk } from './talk'
 import { Journal } from './journal'
+import { LAB } from './rooms/lab'
 import { CLUES, clue } from './rooms/clues'
 import { Tape } from './tape'
 
@@ -29,7 +30,7 @@ const read = <T,>(k: string): Partial<T> => { try { return JSON.parse(localStora
 const write = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch { /* хранилище закрыто */ } }
 const restore = (k: string, max: number, cps: number): Save => { const o = read<Save>(k), s: Save = o.v === 1 ? { ...newSave(), ...o, stats: { ...newSave().stats, ...o.stats } } : newSave(); s.level = Math.max(1, Math.min(max, s.level)); s.cp = Math.max(0, Math.min(cps, s.cp)); if (max > 100 && s.won && s.open === 100) s.level = s.open = 101 /* прошёл первую сотню, пока её было всего сто */; return s }
 // две игры на одном движке: двести комнат и первые десять павильонов, у каждой своё сохранение
-const GAMES = { rooms: { key: KEY + '-100', levels: ROOMS, save: restore(KEY + '-100', ROOMS.length, 0) }, halls: { key: KEY, levels: LEVELS, save: restore(KEY, LEVELS.length, 2) }, day: { key: KEY + '-day-save', levels: ROOMS, save: { ...newSave(), open: ROOMS.length } } }
+const GAMES = { rooms: { key: KEY + '-100', levels: ROOMS, save: restore(KEY + '-100', ROOMS.length, 0) }, halls: { key: KEY, levels: LEVELS, save: restore(KEY, LEVELS.length, 2) }, day: { key: KEY + '-day-save', levels: ROOMS, save: { ...newSave(), open: ROOMS.length } }, lab: { key: KEY + '-lab', levels: LAB, save: { ...newSave(), open: LAB.length } } }
 let game: { key: string; levels: LevelDef[]; save: Save } = GAMES.rooms, save = game.save
 const cfg = { sens: 1, fov: 75, vol: 0.7, music: 0.5, talk: true, voice: 0.8, subs: true, calm: false, toggle: false, full: true, scale: 1, tips: false, journal: false, god: false, ...read<object>(CFG) }
 /** режим разработчика: включает сервер переменной DEV_MODE. Тогда у всех есть бессмертие, подсказки и любая комната */
@@ -112,14 +113,14 @@ function login(name: string) {
   pick(GAMES.rooms); core.load(save.level); mainMenu(); void board(true)
 }
 core.onPass = (n, time, fails) => {
-  note('победа', { sec: Math.round(time * 10) / 10 }); if (roomy() && tape?.ok) lastTape = tape; tape = null
+  note('победа', { sec: Math.round(time * 10) / 10 }); if (roomy() && !isLab() && tape?.ok) lastTape = tape; tape = null
   if (isDay()) { const d = day, first = !days[d]; if (first) { days[d] = [Math.round(time * 100) / 100, fails, 0]; write(daysKey(), days) } after = () => dayBoard(d, first ? 'Зачёт!' : 'Тренировка окончена', [time, fails, 0]); return }
   if (!isRooms() || !nick) return
   const again = lastTape && lastTape.room === n && lastTape.takes.length > 1 ? '. V: посмотреть все попытки разом' : ''
   if (core.cheat) { passed = `\nКомната ${n} пройдена. Тренировка, без зачёта${again}`; return }
   merge(runs, { [n]: [time, fails, helped ? 1 : 0, fails, track(n)] }, old); write(runsKey(), runs); write(oldKey(), old); passed = `\nКомната ${n} пройдена за ${clock(time)}, дублей ${fails}${again}`; bye = cfg.talk ? talk.pass(n, fails) : null; void board(true)
 }
-const isRooms = () => game === GAMES.rooms, isDay = () => game === GAMES.day, roomy = () => isRooms() || isDay(), num = (n: number) => String(n)
+const isRooms = () => game === GAMES.rooms, isDay = () => game === GAMES.day, isLab = () => game === GAMES.lab, roomy = () => isRooms() || isDay() || isLab(), num = (n: number) => String(n)
 let whyT = 0, numT = 0
 // комментатор, музыка и плёнка попыток
 const talk = new Talk(), music = new Music(core.sound); let sayT = 0, bye: Line | null = null, tape: Tape | null = null, lastTape: Tape | null = null
@@ -141,7 +142,12 @@ const spill = (n: number) => blood.spill(camera, core.player.pos.y, n)
 core.onSplat = () => spill(16)
 core.onSpared = w => { $('why').textContent = `Убило бы: ${w}`; whyT = 1.5 }
 core.onDeath = w => { spill(12); if (!roomy()) return; tape?.died(w); $('why').textContent = w; whyT = 4; note('гибель', { why: w }); const h = hits.get(w) ?? [0, 0]; hits.set(w, [h[0] + 1, level.scenes[0].f * level.st.k])
-  const l = cfg.talk ? talk.death(level.def.n, w, core.fails, save.stats.deaths) : null; if (l) { say(l, 1.8); if (!l.quiet && cfg.subs) whyT = 1.8 } keepDay() }
+  const l = cfg.talk && !isLab() ? talk.death(level.def.n, w, core.fails, save.stats.deaths) : null; if (isLab() && level.def.n === 4 && !joked) runaway(); if (l) { say(l, 1.8); if (!l.quiet && cfg.subs) whyT = 1.8 } keepDay() }
+/** одноразовая шутка пробной сцены: нарисованная кнопка «Повторить» убегает. Мышь и клавиши её не замечают, рестарт идёт сам */
+let joked = false
+function runaway() { joked = true; if (lobby.still || cfg.calm) return; const b = el('div', 'runaway', 'Повторить'); b.setAttribute('aria-hidden', 'true'); document.body.append(b); setTimeout(() => b.remove(), 1700) }
+core.onLine = k => say(cfg.talk ? talk.cue(k) : null); core.onTurn = (a, b) => { yaw = a; pitch = b }; core.hint = t => { $('use').textContent = t || 'E'; sceneHint = t }
+let sceneHint = ''; const dark = document.createElement('div'); dark.id = 'dark'; document.body.append(dark)
 /** поставить комнату на сцену: свет, туман, стиль */
 function stage(l: Level) {
   level = l; blood.clear(); scene.add(l.root); sunny(l); const t = l.def.theme
@@ -158,7 +164,7 @@ core.onLevel = (l, again) => {
 }
 let shake = 0
 core.sound.onBoom = p => { if (!cfg.calm) shake = Math.max(shake, 0.05 * Math.max(0, 1 - p.distanceTo(core.player.pos) / 14)) }
-core.onWin = () => { setTimeout(credits, isRooms() ? 1200 : 9500) }
+core.onWin = () => { if (isLab()) { after = () => { mode = 'menu'; document.exitPointerLock?.(); core.sound.suspend(true); core.won = false; labs() }; return } setTimeout(credits, isRooms() ? 1200 : 9500) }
 
 /** бессмертие есть только в режиме разработчика; включил хоть на миг - комната идёт тренировкой до чистого рестарта */
 function setGod(on: boolean) { cfg.god = on; write(CFG, cfg); if (on && !home && isRooms()) core.cheat = true }
@@ -298,6 +304,7 @@ function mainMenu() {
 function pauseMenu() {
   home = false
   if (isDay()) return show('Комната дня', `Комната ${num(level.def.n)}. ${level.def.title}. Время: ${clock(core.spent)}, гибелей: ${core.fails}. ${days[day] ? 'Это тренировка, без зачёта.' : 'Выход счёт не сбросит.'}`, [['Продолжить', play], ...helpItem(), ['Повторить это место', () => { core.respawn(); play() }], ['Настройки', () => settings(pauseMenu)], ['В главное меню', mainMenu]])
+  if (isLab()) return show('Пауза', level.def.title, [['Продолжить', play], ['Повторить это место', () => { core.respawn(); play() }], ['Сцены для проверки', labs], ['В главное меню', mainMenu]])
   show('Пауза', `${isRooms() ? 'Комната' : 'Павильон'} ${num(level.def.n)}. ${level.def.title}${isRooms() ? `. Время здесь: ${clock(core.spent)}, дублей: ${core.fails}` : ''}${core.cheat ? '. Тренировка, без зачёта' : ''}`, [
     ['Продолжить', play],
     ...(core.fails >= 3 && HINTS[level.def.scenes[core.cp].id] ? [['Пересмотреть дубль', () => { core.respawn(); demo = 5; play() }] as Item] : []),
@@ -313,6 +320,10 @@ function floors(back: () => void) {
   const g = el('div', 'halls'); game.levels.forEach(l => { const ok = l.n <= save.open, q = tile([ok ? l.title : 'Закрыт', () => startAt(l.n), `павильон ${num(l.n)}`]); q.disabled = !ok; g.append(q) })
   show('Первые павильоны', 'Десять больших этажей по три ловушки', [['Назад', back]], g)
 }
+function labs() {
+  home = true; pick(GAMES.lab); const g = el('div', 'halls'); LAB.forEach(l => g.append(tile([l.title, () => { joked = false; startAt(l.n) }, `сцена ${l.n}`])))
+  show('Сцены для проверки', 'Пробные, в двести комнат не входят и в зачёт не идут', [['Назад', () => { pick(GAMES.rooms); core.load(save.level); settings(mainMenu) }]], g)
+}
 function erase(back: () => void) {
   show('Сбросить прогресс?', isRooms() ? `Закроются все комнаты, кроме первой, счёт гибелей обнулится. Вернуть нельзя. Результаты в рейтинге (${Object.keys(runs).length}) останутся.` : 'Открытые этажи и статистика пропадут. Вернуть нельзя.', [['Назад', back], ['Да, сбросить', () => { Object.assign(save, newSave()); write(game.key, save); core.load(1); mainMenu() }]])
 }
@@ -325,7 +336,7 @@ function settings(back: () => void) {
   const flag = (t: string, k: 'calm' | 'toggle' | 'full' | 'talk' | 'subs' | 'tips' | 'journal') => { const l = document.createElement('label'), i = document.createElement('input'); i.type = 'checkbox'; i.checked = cfg[k]; i.onchange = () => { cfg[k] = i.checked; duck = false; write(CFG, cfg) }; l.append(t, i); g.append(l) }
   row('Чувствительность мыши', 'sens', 0.2, 3, 0.05, v => v.toFixed(2)); row('Поле зрения', 'fov', 55, 100, 1, v => String(v)); row('Громкость', 'vol', 0, 1, 0.05, v => Math.round(v * 100) + '%'); row('Музыка', 'music', 0, 1, 0.05, v => v ? Math.round(v * 100) + '%' : 'нет'); row('Громкость ведущего', 'voice', 0, 1, 0.05, v => v ? Math.round(v * 100) + '%' : 'нет'); row('Чёткость картинки', 'scale', 0.5, 1.5, 0.1, v => v.toFixed(1))
   flag('Ведущий', 'talk'); flag('Субтитры ведущего', 'subs'); flag('Намёк сразу при входе', 'tips'); flag('Меньше тряски', 'calm'); flag('Присед переключением', 'toggle'); flag('Во весь экран', 'full'); flag('Журнал для теста (только в этом браузере)', 'journal')
-  show('Настройки', 'Сохраняются сразу', [['Назад', back], ...(isRooms() ? godItem(() => settings(back)) : []), ...(journal.notes.length ? [['Скачать журнал', () => journal.save(), `записей: ${journal.notes.length}`], ['Очистить журнал', () => { journal.clear(); settings(back) }]] as Item[] : []), ...(isRooms() || isDay() ? [] : [['Стереть прогресс', () => erase(() => settings(back))] as Item])], g)
+  show('Настройки', 'Сохраняются сразу', [['Назад', back], ...(isRooms() ? godItem(() => settings(back)) : []), ...(dev && back === mainMenu ? [['Сцены для проверки', labs, 'пробные трюки'] as Item] : []), ...(journal.notes.length ? [['Скачать журнал', () => journal.save(), `записей: ${journal.notes.length}`], ['Очистить журнал', () => { journal.clear(); settings(back) }]] as Item[] : []), ...(isRooms() || isDay() ? [] : [['Стереть прогресс', () => erase(() => settings(back))] as Item])], g)
 }
 function credits() {
   if (!core.won) return
@@ -359,7 +370,7 @@ function frame(now: number) {
   if (dt > 0) fps += (1 / dt - fps) * 0.05
   if (mode !== 'menu') music.tick()
   if (replay) { replayFrame(replay, dt, now); return }
-  core.god = dev && cfg.god && isRooms()
+  core.calm = cfg.calm || lobby.still; core.god = dev && cfg.god && isRooms()
   if (mode === 'play') {
     ease(dt); acc += dt * slow
     while (acc >= Level.DT) {
@@ -377,12 +388,12 @@ function frame(now: number) {
   else {
     camera.position.lerpVectors(p.prev, p.pos, a); camera.position.y += p.prevEye + (p.eye - p.prevEye) * a
     shake *= Math.exp(-dt * 9); if (shake > 0.001) camera.position.y += Math.sin(now * 0.09) * shake
-    camera.rotation.set(pitch, yaw, p.tilt * (cfg.calm ? 0.25 : 0.9), 'YXZ')
+    camera.rotation.set(pitch, yaw, p.tilt * (cfg.calm ? 0.25 : 0.9) + core.view.roll, 'YXZ'); camera.position.y += core.view.lift
   }
   ear.copy(camera.position); camera.position.x *= level.st.k; camera.position.z *= level.st.k
   blood.tick(mode === 'play' ? dt : 0, p.pos.y); $('blood').style.opacity = core.dying > 0 ? '1' : '0'; lights(dt); shade(); animateLava(level.time); tip(); core.sound.listener(ear, camera.getWorldDirection(look))
-  $('use').style.display = mode === 'play' && core.useTarget?.hint ? 'block' : 'none'; $('dot').style.display = mode === 'play' ? 'block' : 'none'
-  if (slow !== 1) core.cheat = true
+  $('use').style.display = mode === 'play' && (sceneHint || core.useTarget?.hint) ? 'block' : 'none'; $('dot').style.display = mode === 'play' ? 'block' : 'none'
+  dark.style.opacity = String(core.view.dark); if (slow !== 1) core.cheat = true
   const cnt = mode === 'play' && roomy() ? `${core.cheat ? 'Тренировка · без зачёта\n' : ''}Гибелей здесь ${core.fails}, всего ${isDay() ? core.fails : save.stats.deaths}${!helpAt && helpOk() && [...hits.values()].some(h => h[0] >= 3) ? '\nF2: намёк' : ''}` : ''; if ($('count').textContent !== cnt) $('count').textContent = cnt
   $('say').style.opacity = mode === 'play' && sayWait <= 0 ? String(Math.max(0, Math.min(1, sayT))) : '0'; if (mode === 'play') { whyT -= dt; numT -= dt; if (sayWait > 0) sayWait -= dt; else sayT -= dt } $('why').style.opacity = mode === 'play' ? String(Math.max(0, Math.min(1, whyT))) : '0'; $('num').style.opacity = mode === 'play' ? String(Math.max(0, Math.min(1, numT))) : '0'
   renderer.render(scene, camera)

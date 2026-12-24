@@ -8,7 +8,11 @@ import { run, toExit } from './lang'
 const pass = (n: number, fps: number, script?: string) => {
   const b = new Bot('01.1'); b.core = new Core(ROOMS); b.core.save.open = 200; b.core.onDeath = w => b.deaths.push(w); let out = false; b.core.onPass = () => { out = true }; b.core.load(n); b.inp.yaw = 0
   const g = (function* () { if (script !== undefined) yield* run(b, script); else for (const s of ROOM_DEFS[n - 1].steps) yield* run(b, s[1]); yield* run(b, toExit(b)); yield* b.wait(0.5) })(); let acc = 0
-  for (let k = 0; k < 60 * fps && !out && !b.deaths.length; k++) { let held = { ...b.inp }, first = true; acc += 1 / fps; while (acc >= Level.DT && !out && !b.deaths.length) { acc -= Level.DT; if (g.next().done) return { out, b }; if (first) { held = { ...b.inp }; first = false } b.core.tick(held) } }
+  let tap = false, seen = false
+  for (let k = 0; k < 60 * fps && !out && !b.deaths.length; k++) { // клавиша, нажатая между кадрами, видна игре в следующем кадре
+    const held = { ...b.inp, jump: b.inp.jump || tap }; tap = false; acc += 1 / fps
+    while (acc >= Level.DT && !out && !b.deaths.length) { acc -= Level.DT; if (g.next().done) return { out, b }; if (b.inp.jump && !seen) tap = true; seen = b.inp.jump; b.core.tick(held) }
+  }
   return { out, b }
 }
 for (const n of [1, 2, 3, 13]) for (const fps of [30, 60, 144]) it(`комната ${n} проходится при ${fps} кадрах без бессмертия`, () => { const { out, b } = pass(n, fps); expect(b.deaths).toEqual([]); expect(out).toBe(true); expect(b.core.cheat).toBe(false) })
