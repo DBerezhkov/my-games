@@ -15,7 +15,6 @@ import { TIPS } from './rooms/tips'
 import { Blood } from './blood'
 import { cleanNick, clock, dayRoom, MAX_NICK, merge, mergeDays, nickId, Player, rank, rankDay, Run, Runs, today, mergeOld, type Old, onTrack, track } from './scores'
 import { CHAPTERS, chapterOf, isBoss, PER } from './chapters'
-import { MenuScene } from './menu-scene'
 import { Music } from './core/music'
 import { Clip, Replay } from './replay'
 import { heading, type Line, Talk } from './talk'
@@ -61,7 +60,8 @@ function shade() {
   for (const { b, m } of shades) { const on = b.cols.some(c => c.min.y < roof - 0.01); if (m[0].castShadow !== on) for (const q of m) q.castShadow = on } }
 const pool = Array.from({ length: 8 }, () => { const l = new THREE.PointLight(0xffffff, 0, 10, 1.6); scene.add(l); return { l, lamp: null as Lamp | null } })
 const core = new Core(game.levels, save)
-const lobby = new MenuScene(renderer)
+/** в системе просят меньше движения */
+const quiet = matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 let level: Level, mode: 'menu' | 'play' | 'replay' = 'menu', slow = 1, colliders: THREE.LineSegments | null = null
 
 // ввод
@@ -149,7 +149,7 @@ core.onDeath = w => { spill(12); if (!roomy()) return; tape?.died(w); $('why').t
   const l = cfg.talk && !isLab() ? talk.death(level.def.n, w, core.fails, save.stats.deaths) : null; if (isLab() && level.def.n === 4 && !joked) runaway(); if (l) { say(l, 1.8); if (!l.quiet && cfg.subs) whyT = 1.8 } keepDay() }
 /** одноразовая шутка пробной сцены: нарисованная кнопка «Повторить» убегает. Мышь и клавиши её не замечают, рестарт идёт сам */
 let joked = false
-function runaway() { joked = true; if (lobby.still || cfg.calm) return; const b = el('div', 'runaway', 'Повторить'); b.setAttribute('aria-hidden', 'true'); document.body.append(b); setTimeout(() => b.remove(), 1700) }
+function runaway() { joked = true; if (quiet || cfg.calm) return; const b = el('div', 'runaway', 'Повторить'); b.setAttribute('aria-hidden', 'true'); document.body.append(b); setTimeout(() => b.remove(), 1700) }
 core.onLine = k => say(cfg.talk ? talk.cue(k) : null); core.onTurn = (a, b) => { yaw = a; pitch = b }; core.hint = t => { $('use').textContent = t || 'E'; sceneHint = t }
 let sceneHint = ''; const dark = document.createElement('div'); dark.id = 'dark'; document.body.append(dark)
 /** поставить комнату на сцену: свет, туман, стиль */
@@ -190,13 +190,12 @@ let home = false
 const trail = new Map<string, string>()
 addEventListener('keydown', e => {
   if (mode !== 'menu' || !ui.classList.contains('on')) return
-  lobby.wake(); const at = document.activeElement as HTMLElement | null
+  const at = document.activeElement as HTMLElement | null
   if (e.code === 'Escape') { const card = ui.querySelector<HTMLElement>('.card'); if (card && !card.hidden) { ui.querySelector<HTMLElement>('.who-am')!.click(); ui.querySelector<HTMLElement>('.who-am')!.focus(); return } [...ui.querySelectorAll<HTMLElement>('.tile')].find(t => t.querySelector('b')?.textContent === 'Назад')?.click(); return }
   const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.code]; if (!step || at instanceof HTMLInputElement) return
   const all = [...ui.querySelectorAll<HTMLElement>('button:not(:disabled)')].filter(b => !b.closest('[hidden]')); if (!all.length) return
   const i = all.indexOf(at!), cell = at?.classList.contains('cell') && (e.code === 'ArrowDown' || e.code === 'ArrowUp') ? PER : 1; e.preventDefault(); all[(i < 0 ? 0 : i + step * cell + all.length) % all.length].focus()
 })
-addEventListener('mousemove', () => { if (home) lobby.wake() })
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = '') => { const e = document.createElement(tag); e.className = cls; e.textContent = text; return e }
 /** значки главного меню, контуром 24 на 24 */
 const ICONS = {
@@ -213,13 +212,13 @@ function tile([t, fn, note, on]: Item, cls = '') {
   if (on !== undefined) { q.classList.add('switch'); q.setAttribute('role', 'switch'); q.setAttribute('aria-checked', String(on)); q.append(el('i')) }
   return q
 }
-function screen(cls: string, ...parts: (HTMLElement | undefined)[]) { const b = el('div', `box ${cls}`); b.append(...parts.filter(p => !!p)); ui.replaceChildren(b); ui.classList.toggle('home', home && cls !== 'wide'); ui.classList.add('on'); return b }
+function screen(cls: string, ...parts: (HTMLElement | undefined)[]) { const b = el('div', `box ${cls}`); b.append(...parts.filter(p => !!p)); ui.replaceChildren(b); ui.classList.toggle('pic', home); ui.classList.toggle('home', home && cls !== 'wide'); ui.classList.add('on'); return b }
 function show(title: string, sub: string, items: Item[], extra?: HTMLElement) {
   const head = el('header'), nav = el('nav'), keys = items.filter(i => i[3] === undefined), sw = items.filter(i => i[3] !== undefined)
   head.append(el('h1', '', title), el('p', 'sub', sub)); keys.forEach((i, n) => nav.append(tile(i, n || extra ? '' : 'main')))
   const row = el('div', 'switches'); sw.forEach(i => row.append(tile(i)))
   const box = screen(extra ? 'wide' : 'side', head, extra, nav, sw.length ? row : undefined), all = [...box.querySelectorAll<HTMLElement>('.tile')], from = trail.get(title); trail.delete(title)
-  if (home) lobby.redraw(); (all.find(t => t.querySelector('b')!.textContent === from) ?? all[0])?.focus({ preventScroll: true })
+  ;(all.find(t => t.querySelector('b')!.textContent === from) ?? all[0])?.focus({ preventScroll: true })
 }
 /** все комнаты одним полем: 20 в ряд, подробности о той, что под курсором, в строке над полем */
 function field(cell: (n: number) => { cls: string; note?: string; info: string; go?: () => void }, hint: string) {
@@ -299,11 +298,10 @@ function mainMenu() {
   go.append(el('b', '', fresh ? 'Начать' : 'Продолжить'), icon('arrow')); go.onclick = rooms(() => startAt(s.level)); who.append(icon('user'), el('span', '', nick), icon('down')); who.setAttribute('aria-expanded', 'false'); who.setAttribute('aria-label', `Профиль: ${nick}`); card.hidden = true
   who.onclick = () => { card.hidden = !card.hidden; who.setAttribute('aria-expanded', String(!card.hidden)) }
   const wipe = el('button', 'item', ''); wipe.append(el('b', '', 'Сбросить прогресс')); wipe.onclick = () => erase(mainMenu); card.append(el('p', 'full', nick), el('p', 'sub', `Пройдено ${Object.keys(runs).length} из ${ROOMS.length}`), wipe); me.append(who, card)
-  go.onmouseenter = go.onfocus = () => lobby.hover(true); go.onmouseleave = go.onblur = () => lobby.hover(false)
   const item = (ic: keyof typeof ICONS, t: string, fn: () => void, note?: HTMLElement) => { const b = el('button', 'item'); b.append(icon(ic), el('b', '', t)); if (note) b.append(note); b.onclick = () => { trail.set('main', t); fn() }; list.append(b) }
   const dot = el('i', 'dot'); dot.title = 'Сегодня ещё не пройдена'
   item('rooms', 'Комнаты', rooms(() => floors(mainMenu)), el('small', '', `${Object.keys(runs).length} / ${ROOMS.length}`)); item('day', 'Комната дня', () => dayBoard(), days[today()] ? undefined : dot); item('rating', 'Рейтинг', () => rating(mainMenu)); item('gear', 'Настройки', () => settings(mainMenu)); item('film', 'Первые павильоны', () => { pick(GAMES.halls); floors(mainMenu) })
-  screen('main', h, el('p', 'room', `Комната ${s.level}`), el('p', 'sub', ROOMS[s.level - 1].title), go, list, me); lobby.redraw()
+  screen('main', h, el('p', 'room', `Комната ${s.level}`), el('p', 'sub', ROOMS[s.level - 1].title), go, list, me)
   const from = trail.get('main'), back = [...list.children].find(b => b.querySelector('b')!.textContent === from) as HTMLElement | undefined; trail.delete('main'); (back ?? go).focus({ preventScroll: true })
 }
 function pauseMenu() {
@@ -351,7 +349,7 @@ function credits() {
 /** авточёткость: меньше 50 кадров полторы секунды подряд - рисуем мельче, до половины. Подобранное помним, при следующем запуске пробуем на ступень чётче */
 const AUTO = KEY + '-auto'; let auto = Math.min(1, Math.max(0.5, Number(localStorage.getItem(AUTO)) || 0.9) + 0.1), slowT = 0
 function ease(dt: number) { slowT = fps < 50 ? slowT + dt : 0; if (slowT > 1.5 && auto > 0.51) { auto = Math.max(0.5, auto - (fps < 38 ? 0.2 : 0.1)); slowT = 0; fps = 60; try { localStorage.setItem(AUTO, String(auto)) } catch { /* хранилище закрыто */ } renderer.setPixelRatio(Math.min(2, devicePixelRatio) * cfg.scale * auto) } }
-function apply() { music.volume = cfg.music; if (clip) return; camera.fov = cfg.fov; core.halfFov = cfg.fov / 2; core.sound.setVolume(cfg.vol); renderer.setPixelRatio(Math.min(2, devicePixelRatio) * cfg.scale * auto); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); lobby.redraw() }
+function apply() { music.volume = cfg.music; if (clip) return; camera.fov = cfg.fov; core.halfFov = cfg.fov / 2; core.sound.setVolume(cfg.vol); renderer.setPixelRatio(Math.min(2, devicePixelRatio) * cfg.scale * auto); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix() }
 addEventListener('resize', apply)
 
 // свет: восемь ближайших ламп
@@ -369,13 +367,13 @@ let last = performance.now(), acc = 0, stepAt = 0, fps = 60, demo = 0
 const look = new THREE.Vector3(), ear = new THREE.Vector3()
 function frame(now: number) {
   requestAnimationFrame(frame)
-  if (mode === 'menu' && home) { lobby.tick(Math.min(0.1, (now - last) / 1000)); last = now; return }
+  if (mode === 'menu' && home) { last = now; return }
   if (mode === 'menu' && now - last < 200) return // под меню картинка стоит, хватит пяти кадров в секунду
   const dt = Math.min(0.1, (now - last) / 1000); last = now
   if (dt > 0) fps += (1 / dt - fps) * 0.05
   if (mode !== 'menu') music.tick()
   if (replay) { replayFrame(replay, dt, now); return }
-  core.calm = cfg.calm || lobby.still; core.god = dev && cfg.god && isRooms()
+  core.calm = cfg.calm || quiet; core.god = dev && cfg.god && isRooms()
   if (mode === 'play') {
     ease(dt); acc += dt * slow
     while (acc >= Level.DT) {
