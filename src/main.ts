@@ -215,7 +215,7 @@ function tile([t, fn, note, on]: Item, cls = '') {
 function screen(cls: string, ...parts: (HTMLElement | undefined)[]) { const b = el('div', `box ${cls}`); b.append(...parts.filter(p => !!p)); ui.replaceChildren(b); ui.classList.toggle('pic', home); ui.classList.toggle('home', home && cls !== 'wide'); ui.classList.add('on'); return b }
 function show(title: string, sub: string, items: Item[], extra?: HTMLElement) {
   const head = el('header'), nav = el('nav'), keys = items.filter(i => i[3] === undefined), sw = items.filter(i => i[3] !== undefined)
-  head.append(el('h1', '', title), el('p', 'sub', sub)); keys.forEach((i, n) => nav.append(tile(i, n || extra ? '' : 'main')))
+  head.append(el('h1', '', title), el('p', 'sub', sub)); keys.forEach((i, n) => nav.append(tile(i, n || extra ? '' : 'key')))
   const row = el('div', 'switches'); sw.forEach(i => row.append(tile(i)))
   const box = screen(extra ? 'wide' : 'side', head, extra, nav, sw.length ? row : undefined), all = [...box.querySelectorAll<HTMLElement>('.tile')], from = trail.get(title); trail.delete(title)
   ;(all.find(t => t.querySelector('b')!.textContent === from) ?? all[0])?.focus({ preventScroll: true })
