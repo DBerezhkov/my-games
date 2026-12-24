@@ -231,7 +231,7 @@ export class Scene {
   /** табличка, часы, номер павильона у входа */
   intro(x: number, y: number, f: number) {
     this.sign('ДО ВЫХОДА 1 МИН', x, y, f, 2.4, 0.5, 'b', { bg: '#1f6b48', fg: '#f0f4ea' })
-    this.sign(String(this.L.def.n).padStart(2, '0'), x + 1.6, y, f, 0.5, 0.5, 'b')
+    this.sign(String(this.L.def.n), x + 1.6, y, f, 0.5, 0.5, 'b')
     this.sign('', x - 1.6, y, f, 0.55, 0.55, 'b', { id: 'clock', draw: (g, w, h) => { g.lineWidth = 10; g.beginPath(); g.arc(w / 2, h / 2, 95, 0, 7); g.stroke(); g.beginPath(); g.moveTo(w / 2, h / 2); g.lineTo(w / 2, h / 2 - 80); g.stroke() } })
     this.sfx('clack', x, y, f)
   }

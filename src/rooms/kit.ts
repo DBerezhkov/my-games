@@ -216,7 +216,7 @@ export class Room {
       for (const x of [-W, W - 0.08]) s.box(x, x + 0.08, h - q, h, 0, L, m, { ghost: true }); for (const f of [0, L - 0.08]) s.box(-W, W, h - q, h, f, f + 0.08, m, { ghost: true })
       if (skin.st === 'neon') for (const x of [-W, W]) s.L.st.geo('neon:gp', new THREE.PlaneGeometry(2.4, L).rotateX(-Math.PI / 2).translate(s.ox + x, s.oy + h - 0.006, -(s.of + L / 2)))
     }
-    s.sign(String(this.n).padStart(3, '0'), W - 0.02, 1.9, 0.8, 0.7, 0.4, 'l')
+    s.sign(String(this.n), W - 0.02, 1.9, 0.8, 0.7, 0.4, 'l')
     s.tick(() => { if (this.y > -2.2) return; const hit = (e: number) => this.falls.find(z => this.x > z.r[0] - e && this.x < z.r[1] + e && this.f > z.r[2] - e && this.f < z.r[3] + e), q = hit(0) ?? hit(0.4); s.die(q?.why ?? 'Просто мимо пола.') })
     const sd = e[2] ?? 'f', i = 0.45
     return [c[0] + (sd === 'r' ? i : 0), c[1] - (sd === 'l' ? i : 0), c[2] + (sd === 'f' ? i : 0), c[3] - (sd === 'b' ? i : 0), e[3] ?? 0]

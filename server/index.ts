@@ -6,7 +6,7 @@ import { gzipSync } from 'node:zlib'
 import { config, devMode } from './config.ts'
 import { scores } from './scores.ts'
 /** Сервер игры: собранные файлы из dist, рейтинг и настройки. Railway задаёт PORT и, если есть диск, RAILWAY_VOLUME_MOUNT_PATH */
-const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.woff': 'font/woff', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json' }
+const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.woff': 'font/woff', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.json': 'application/json' }
 export function app(root: string, data: string) {
   const dir = resolve(root), api = scores(join(data, 'scores.json')), zip = new Map<string, Buffer>()
   return createServer((req, res) => {

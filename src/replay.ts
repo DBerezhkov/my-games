@@ -58,7 +58,7 @@ export class Clip {
   }
   frame(src: HTMLCanvasElement, title: string, big: string) {
     const g = this.g, w = Clip.W; g.drawImage(src, 0, 0, w, Clip.H); g.textAlign = 'center'; g.lineJoin = 'round'; g.strokeStyle = '#000b'; g.lineWidth = 10
-    const say = (t: string, y: number, px: number, fill: string) => { g.font = `800 ${px}px 'Unbounded Variable', sans-serif`; const k = Math.min(1, (w - 60) / g.measureText(t).width); if (k < 1) g.font = `800 ${Math.floor(px * k)}px 'Unbounded Variable', sans-serif`; g.strokeText(t, w / 2, y); g.fillStyle = fill; g.fillText(t, w / 2, y) }
+    const say = (t: string, y: number, px: number, fill: string) => { g.font = `800 ${px}px 'Montserrat Variable', sans-serif`; const k = Math.min(1, (w - 60) / g.measureText(t).width); if (k < 1) g.font = `800 ${Math.floor(px * k)}px 'Montserrat Variable', sans-serif`; g.strokeText(t, w / 2, y); g.fillStyle = fill; g.fillText(t, w / 2, y) }
     say(title, 170, 44, '#f7f3e8'); say(big, 250, 60, '#ffd23f')
   }
   /** save = false - запись бросили на середине */

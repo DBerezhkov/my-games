@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import '@fontsource-variable/unbounded'
+import '@fontsource-variable/montserrat'
 import '@fontsource-variable/onest'
 import './style.css'
 import { Core, newSave, Save } from './core/core'
@@ -114,7 +114,7 @@ core.onPass = (n, time, fails) => {
   if (core.cheat) { passed = `\nКомната ${n} пройдена с бессмертием, в рейтинг не идёт`; return }
   merge(runs, { [n]: [time, fails, dev && cfg.tips ? 1 : 0] }); write(runsKey(), runs); passed = `\nКомната ${n} пройдена за ${clock(time)}, дублей ${fails}${lastTape && lastTape.room === n && lastTape.takes.length > 1 ? '. V: посмотреть все попытки разом' : ''}`; bye = cfg.talk ? talk.pass(n, fails) : ''; void board(true)
 }
-const isRooms = () => game === GAMES.rooms, isDay = () => game === GAMES.day, roomy = () => isRooms() || isDay(), num = (n: number) => String(n).padStart(roomy() ? 3 : 2, '0')
+const isRooms = () => game === GAMES.rooms, isDay = () => game === GAMES.day, roomy = () => isRooms() || isDay(), num = (n: number) => String(n)
 let whyT = 0, numT = 0
 // комментатор, музыка и плёнка попыток
 const talk = new Talk(), music = new Music(core.sound); let sayT = 0, bye = '', tape: Tape | null = null, lastTape: Tape | null = null
@@ -152,9 +152,16 @@ function tip() {
 // меню
 const ui = $('ui'), min = (s: number) => `${Math.floor(s / 60)} мин ${Math.floor(s % 60)} с`
 type Item = [title: string, fn: () => void, note?: string, on?: boolean]
-/** home - за меню видна комната, камера медленно плывёт */
+/** home - экран главного меню: за ним картинка, а не комната */
 let home = false
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = '') => { const e = document.createElement(tag); e.className = cls; e.textContent = text; return e }
+/** значки главного меню, контуром 24 на 24 */
+const ICONS = {
+  arrow: 'M3 12h18M14 5l7 7-7 7', user: 'M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9M4 21v-1a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v1',
+  rooms: 'M12 3 2 8l10 5 10-5zM2 12l10 5 10-5M2 16l10 5 10-5', day: 'M4 6h16v15H4zM4 11h16M8 3v5M16 3v5', rating: 'M3 21v-7h4v7zM10 21V9h4v12zM17 21V3h4v18z',
+  gear: 'M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M10.3 2h3.4l.6 2.9 1.9.8 2.5-1.6 2.4 2.4-1.6 2.5.8 1.9 2.9.6v3.4l-2.9.6-.8 1.9 1.6 2.5-2.4 2.4-2.5-1.6-1.9.8-.6 2.9h-3.4l-.6-2.9-1.9-.8-2.5 1.6-2.4-2.4 1.6-2.5-.8-1.9L.8 13.7v-3.4l2.9-.6.8-1.9-1.6-2.5 2.4-2.4 2.5 1.6 1.9-.8z',
+}
+function icon(k: keyof typeof ICONS) { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); s.setAttribute('viewBox', '-1 -1 26 26'); s.setAttribute('class', 'ic'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', ICONS[k]); s.append(p); return s }
 /** плитка меню: название, пояснение, а у переключателей ещё и рычажок */
 function tile([t, fn, note, on]: Item, cls = '') {
   const q = el('button', `tile ${cls}`); q.append(el('b', '', t)); if (note) q.append(el('small', '', note)); q.onclick = fn
@@ -242,11 +249,13 @@ async function rating(back: () => void, by: 'time' | 'deaths' = 'time') {
 function mainMenu() {
   home = true; if (!isRooms()) { pick(GAMES.rooms); core.load(save.level) }
   const s = GAMES.rooms.save, fresh = s.open === 1 && s.stats.deaths === 0 && s.level === 1, rooms = (fn: () => void) => () => { pick(GAMES.rooms); fn() }
-  const go = el('button', 'play'); go.append(el('span', 'no', String(s.level).padStart(3, '0')), el('b', '', fresh ? 'Начать' : 'Продолжить'), el('small', '', ROOMS[s.level - 1].title)); go.onclick = rooms(() => startAt(s.level))
-  const g = el('div', 'grid'), h = el('h1', 'logo'), sw = el('div', 'switches'); h.append(el('span', '', 'Nice'), el('span', '', 'Try')); const hi = el('p', 'sub', `Играет ${nick}`)
-  g.append(go, tile(['Комнаты', rooms(() => floors(mainMenu)), `пройдено ${Object.keys(runs).length} из ${ROOMS.length}`]), tile(['Комната дня', () => dayBoard(), days[today()] ? 'сегодня пройдена' : 'одна на всех, один зачёт']), tile(['Рейтинг', () => rating(mainMenu), 'кто дальше и быстрее']), tile(['Настройки', () => settings(mainMenu), 'мышь, звук, экран']))
-  sw.append(...[...godItem(mainMenu), ...tipItem(mainMenu)].map(i => tile(i))); if (!fresh) sw.append(tile(['С первой комнаты', rooms(() => { save.stats = newSave().stats; startAt(1) }), 'счёт дублей с нуля']))
-  screen('main', h, hi, g, sw.childNodes.length ? sw : undefined); go.focus({ preventScroll: true })
+  const go = el('button', 'play'), h = el('h1', 'logo'), list = el('nav', 'menu'), me = el('div', 'me'); h.append(el('span', '', 'Nice'), el('span', '', 'Try'))
+  go.append(el('b', '', fresh ? 'Начать' : 'Продолжить'), icon('arrow')); go.onclick = rooms(() => startAt(s.level)); me.append(icon('user'), el('span', '', nick))
+  const item = (ic: keyof typeof ICONS, t: string, fn: () => void, note?: HTMLElement) => { const b = el('button', 'item'); b.append(icon(ic), el('b', '', t)); if (note) b.append(note); b.onclick = fn; list.append(b) }
+  const dot = el('i', 'dot'); dot.title = 'Сегодня ещё не пройдена'
+  item('rooms', 'Комнаты', rooms(() => floors(mainMenu)), el('small', '', `${Object.keys(runs).length} / ${ROOMS.length}`)); item('day', 'Комната дня', () => dayBoard(), days[today()] ? undefined : dot); item('rating', 'Рейтинг', () => rating(mainMenu)); item('gear', 'Настройки', () => settings(mainMenu))
+  const sw = el('div', 'switches'); sw.append(...[...godItem(mainMenu), ...tipItem(mainMenu)].map(i => tile(i)))
+  screen('main', h, el('p', 'room', `Комната ${s.level}`), el('p', 'sub', ROOMS[s.level - 1].title), go, list, sw.childNodes.length ? sw : undefined, me); go.focus({ preventScroll: true })
 }
 function pauseMenu() {
   home = false
@@ -304,7 +313,7 @@ let last = performance.now(), acc = 0, stepAt = 0, fps = 60, demo = 0
 const look = new THREE.Vector3(), ear = new THREE.Vector3()
 function frame(now: number) {
   requestAnimationFrame(frame)
-  if (mode === 'menu' && !home && now - last < 200) return // под меню картинка стоит, хватит пяти кадров в секунду
+  if (mode === 'menu' && now - last < 200) return // под меню картинка стоит, хватит пяти кадров в секунду
   const dt = Math.min(0.1, (now - last) / 1000); last = now
   if (dt > 0) fps += (1 / dt - fps) * 0.05
   if (mode !== 'menu') music.tick()
@@ -327,7 +336,7 @@ function frame(now: number) {
   else {
     camera.position.lerpVectors(p.prev, p.pos, a); camera.position.y += p.prevEye + (p.eye - p.prevEye) * a
     shake *= Math.exp(-dt * 9); if (shake > 0.001) camera.position.y += Math.sin(now * 0.09) * shake
-    if (home) { camera.position.copy(level.scenes[0].w(0.9 * Math.sin(now * 0.00017), 2.3 + 0.2 * Math.sin(now * 0.00023), 1.4)); camera.rotation.set(-0.1, 0.28 * Math.sin(now * 0.00013), 0, 'YXZ') } else camera.rotation.set(pitch, yaw, p.tilt * (cfg.calm ? 0.25 : 0.9), 'YXZ')
+    camera.rotation.set(pitch, yaw, p.tilt * (cfg.calm ? 0.25 : 0.9), 'YXZ')
   }
   ear.copy(camera.position); camera.position.x *= level.st.k; camera.position.z *= level.st.k
   blood.tick(mode === 'play' ? dt : 0, p.pos.y); $('blood').style.opacity = core.dying > 0 ? '1' : '0'; lights(dt); shade(); animateLava(level.time); tip(); core.sound.listener(ear, camera.getWorldDirection(look))

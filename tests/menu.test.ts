@@ -19,15 +19,15 @@ it('ник, меню, поле комнат, рейтинг, переключа�
   const name = (v: string) => { const i = ui().querySelector('input')!; i.value = v; i.dispatchEvent(new Event('input')); ui().querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true })) }
   expect(title()).toBe('Кто играет?'); name('  '); await tick(); expect(ui().textContent).toContain('Напиши ник')
   name('аня'); await tick(); expect(ui().textContent).toContain('уже есть в рейтинге'); name('Боря'); await tick()
-  expect(title()).toBe('NiceTry'); expect(ui().querySelector('.play')!.textContent).toContain('007') // старый прогресс у первого ника
+  expect(title()).toBe('NiceTry'); expect(ui().querySelector('.room')!.textContent).toBe('Комната 7') // старый прогресс у первого ника
   expect(ui().textContent).not.toContain('Стили графики'); btn('Подсказки').click(); expect(btn('Подсказки').getAttribute('aria-checked')).toBe('false'); btn('Подсказки').click(); btn('Бессмертие').click(); expect(btn('Бессмертие').getAttribute('aria-checked')).toBe('true'); btn('Бессмертие').click()
   btn('Комнаты').click(); expect(ui().querySelectorAll('.cell').length).toBe(200); expect([ui().querySelectorAll('.chap').length, ui().querySelectorAll('.boss').length]).toEqual([10, 10]); expect(ui().querySelector('.cell.now')!.textContent).toBe('7'); btn('Назад').click()
   btn('Рейтинг').click(); await tick(); expect([...ui().querySelectorAll('tr')].map(r => r.children[1].textContent)).toEqual(['Ник', 'Аня', 'Боря']); btn('Аня').click(); expect(title()).toBe('Аня'); expect(ui().querySelectorAll('.cell.best').length).toBe(2); expect(ui().querySelector('.cell')!.textContent).toBe('10:09')
   btn('Назад').click(); await tick(); btn('По гибелям').click(); await tick(); expect(ui().textContent).toContain('у кого меньше гибелей'); btn('Назад').click()
   btn('Комната дня').click(); await tick(); expect(title()).toBe('Комната дня'); expect(ui().textContent).toContain('ещё никто'); btn('Начать забег').click(); expect(ui().classList.contains('on')).toBe(false)
-  dispatchEvent(new Event('blur')); expect(title()).toBe('Комната дня'); expect(ui().textContent).toContain('Выход счёт не сбросит'); btn('В главное меню').click(); expect(ui().querySelector('.play')!.textContent).toContain('007') // прогресс комнат не тронут
+  dispatchEvent(new Event('blur')); expect(title()).toBe('Комната дня'); expect(ui().textContent).toContain('Выход счёт не сбросит'); btn('В главное меню').click(); expect(ui().querySelector('.room')!.textContent).toBe('Комната 7') // прогресс комнат не тронут
   btn('Настройки').click(); expect(ui().querySelectorAll('label').length).toBe(9); btn('Назад').click()
-  expect(ui().textContent).not.toContain('павильон'); btn('Комнаты').click(); btn('Бонус').click(); expect(ui().querySelectorAll('.halls .tile').length).toBe(10); btn('Назад').click(); expect(title()).toBe('Комнаты'); btn('Назад').click(); expect(ui().querySelector('.play')!.textContent).toContain('007')
+  expect(ui().textContent).not.toContain('павильон'); btn('Комнаты').click(); btn('Бонус').click(); expect(ui().querySelectorAll('.halls .tile').length).toBe(10); btn('Назад').click(); expect(title()).toBe('Комнаты'); btn('Назад').click(); expect(ui().querySelector('.room')!.textContent).toBe('Комната 7')
   btn('Комнаты').click(); btn('150.').click(); expect(ui().classList.contains('on')).toBe(false)
   dispatchEvent(new Event('blur')); expect(title()).toBe('Пауза'); expect(ui().textContent).toContain('150'); btn('Продолжить').click(); await tick(); expect(ui().classList.contains('on')).toBe(false)
   // прошёл комнату с одной гибелью: V показывает повтор, он сам кончается и возвращает в игру
@@ -35,5 +35,5 @@ it('ник, меню, поле комнат, рейтинг, переключа�
   const wait = async (f: () => boolean) => { for (let i = 0; i < 400 && !f(); i++) await tick(); expect(f()).toBe(true) }, text = (i: string) => document.getElementById(i)!.textContent!
   core.die('тест'); await wait(() => !core.dying); await new Promise(r => setTimeout(r, 300)); core.next(); await wait(() => core.level.def.n === 151); expect(text('num')).toContain('V: посмотреть'); await wait(() => text('count').startsWith('Гибелей здесь 0'))
   dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyV' })); await wait(() => text('count').startsWith('Esc')); expect(text('num')).toContain('150.'); await wait(() => ui().classList.contains('on')); expect(title()).toContain('150.'); expect(ui().textContent).toContain('Попыток: 2'); btn('Играть дальше').click(); expect(core.level.def.n).toBe(151); expect(ui().classList.contains('on')).toBe(false)
-  dispatchEvent(new Event('blur')); btn('В главное меню').click(); expect(ui().textContent).toContain('Играет Боря'); expect(ui().textContent).not.toContain('сменить игрока')
+  dispatchEvent(new Event('blur')); btn('В главное меню').click(); expect(ui().querySelector('.me')!.textContent).toBe('Боря'); expect(ui().textContent).not.toContain('сменить игрока')
 })
