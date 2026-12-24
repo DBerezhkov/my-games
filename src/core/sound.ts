@@ -46,6 +46,12 @@ export class Sound {
     for (const f of [50, 75.3, 100.4]) { const o = c.createOscillator(); o.frequency.value = f; o.connect(this.hum); o.start() }
   }
   setVolume(v: number) { this.volume = v; if (this.master) this.master.gain.value = v }
+  private voiced: AudioBufferSourceNode | null = null; private takes = 0
+  /** голос ведущего: один за раз, остальные звуки не глушит, рестарт комнаты его не обрывает */
+  async voice(url: string, vol: number) {
+    const c = this.ctx, n = ++this.takes; try { this.voiced?.stop() } catch { /* уже замолчал */ } this.voiced = null; if (!c || vol <= 0) return
+    try { const b = await c.decodeAudioData(await (await fetch(url)).arrayBuffer()); if (n !== this.takes) return; const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; g.gain.value = vol; s.connect(g).connect(this.master!); s.start(); this.voiced = s } catch { /* файла нет или он не читается: остаётся текст */ }
+  }
   suspend(p: boolean) { if (this.ctx) { if (p) this.ctx.suspend(); else this.ctx.resume() } }
   listener(p: THREE.Vector3, d: THREE.Vector3) {
     const l = this.ctx?.listener; if (!l || !l.positionX) return

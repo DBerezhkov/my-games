@@ -13,7 +13,7 @@ export class Replay {
   private crowd: THREE.InstancedMesh[]; private losers
   private m = new THREE.Matrix4(); private q = new THREE.Quaternion(); private a = new THREE.Vector3(); private s = new THREE.Vector3(); private up = new THREE.Vector3(0, 1, 0); private eye = new THREE.Vector3(); private to = new THREE.Vector3(); private phase = 0
   constructor(public tape: Tape, levels: LevelDef[], sound: Sound, stage: (l: Level) => void) {
-    const c = this.core = new Core(levels); c.peek = true; c.sound = sound; c.halfFov = tape.fov; c.onLevel = stage; c.next = () => { this.done = true }
+    const c = this.core = new Core(levels); c.sound = sound; c.halfFov = tape.fov; c.onLevel = stage; c.next = () => { this.done = true }
     c.load(tape.room, 0, tape.resumed); c.useHeld = tape.held
     this.speed = Math.min(3, Math.max(1, tape.ticks / 120 / 30)); this.losers = tape.takes.slice(0, -1).filter(k => k.why && k.p.length); this.alive = this.losers.length + 1
     this.crowd = this.geo.map((g, i) => { const q = new THREE.InstancedMesh(g, i === 2 ? this.red : mat('man'), Math.max(1, this.losers.length)); q.frustumCulled = false; q.count = this.losers.length; this.g.add(q); return q }); this.g.add(this.me.root); c.level.root.add(this.g)

@@ -15,7 +15,7 @@ export class Tape {
   /** до шага физики */
   key(i: Input) { if (this.n >= MAX_TICKS) { this.ok = false; return } this.keys.push((i.mx + 1) | (i.mf + 1) << 2 | +i.run << 4 | +i.crouch << 5 | +i.jump << 6 | +i.use << 7, i.yaw, i.pitch) }
   /** после шага физики */
-  spot(c: Core) { if (c.cheat) this.ok = false; if (this.n++ % EVERY || c.dying > 0 || this.n >= MAX_TICKS) return; const q = c.player; this.takes[this.takes.length - 1].p.push(q.pos.x, q.pos.y, q.pos.z, q.yaw, +q.crouch) }
+  spot(c: Core) { if (c.god) this.ok = false; if (this.n++ % EVERY || c.dying > 0 || this.n >= MAX_TICKS) return; const q = c.player; this.takes[this.takes.length - 1].p.push(q.pos.x, q.pos.y, q.pos.z, q.yaw, +q.crouch) }
   died(why: string) { this.total++; this.takes[this.takes.length - 1].why = why }
   get ticks() { return this.keys.length / 3 }
   input(t: number): Input { const k = this.keys[t * 3]; return { mx: (k & 3) - 1, mf: (k >> 2 & 3) - 1, run: !!(k & 16), crouch: !!(k & 32), jump: !!(k & 64), use: !!(k & 128), yaw: this.keys[t * 3 + 1], pitch: this.keys[t * 3 + 2] } }

@@ -46,6 +46,19 @@ export class Room {
   private wait(o: When, def?: Rect): Cond { return o.when ?? this.z(o.at ?? def!) }
   sfx(n: string, x = this.x, f = this.f, y = 1) { this.s.sfx(n, x, y, f) }
 
+  /** эта ловушка уже убивала: после первой гибели она выдаёт себя */
+  seen(why: string) { return this.s.L.core.known.has(`${this.s.L.def.title}|${why}`) }
+  /** трещины на месте, которое подвело; видны только со второй попытки */
+  scar(why: string, r: Rect, m = 'black') {
+    if (!this.seen(why)) return; const w = r[1] - r[0], d = r[3] - r[2]
+    for (const [x, f, a, l] of [[0.3, 0.2, 0.5, 0.5], [0.5, 0.45, -0.7, 0.55], [0.68, 0.7, 0.35, 0.5], [0.4, 0.75, -1.2, 0.35], [0.75, 0.3, 1.2, 0.35]]) this.crack(r[0] + w * x, r[2] + d * f, a, l * Math.min(w, d), m)
+  }
+  private crack(x: number, f: number, a: number, l: number, m: string) { const g = new THREE.PlaneGeometry(0.035, l).rotateX(-Math.PI / 2).rotateY(a); g.translate(this.s.ox + x, 0.014, -(this.s.of + f)); this.s.L.st.geo(m, g) }
+  /** щелчок и растущая тень перед ударом сверху */
+  shade(r: Rect, c: Cond, t: number) {
+    const x = (r[0] + r[1]) / 2, f = (r[2] + r[3]) / 2, N = 6, q = Array.from({ length: N }, (_, i) => { const k = (i + 1) / N, b = this.s.body(); b.box(x - (r[1] - r[0]) / 2 * k, x + (r[1] - r[0]) / 2 * k, 0, 0.004 + (N - i) * 0.001, f - (r[3] - r[2]) / 2 * k, f + (r[3] - r[2]) / 2 * k, 'shadow', { ghost: true }); b.visible = false; return b })
+    this.s.run(function* (this: Room) { yield c; this.sfx('relay', x, f, 3); for (const b of q) { b.visible = true; yield t / N } yield 0.25; for (const b of q) b.visible = false }.bind(this))
+  }
   reg2(why: string) { this.reg(why) }
 
   // пол

@@ -23,9 +23,7 @@ export class Core {
   /** сколько секунд идёт текущая комната, вместе с дублями */
   spent = 0
   won = false
-  /** режим разработчика: ходить по комнатам, не открывая их в сохранении */
-  peek = false
-  /** бессмертие: ловушки срабатывают, но игрока не трогают. cheat - в этой попытке им пользовались */
+  /** бессмертие: ловушки срабатывают, но игрока не трогают. cheat - тренировка: было бессмертие или комната ещё закрыта. Держится через гибели до чистого рестарта, в зачёт не идёт */
   god = false; cheat = false
   onSpared: (why: string) => void = () => {}
   private base = 0; private keep = [new THREE.Vector3(), new THREE.Vector3()]
@@ -49,13 +47,13 @@ export class Core {
     const again = this.level?.def === def && resumed
     this.level?.dispose()
     this.sound.stopAll()
-    this.dying = 0; this.cheat = false; this.cp = cp; this.resumed = resumed; this.useTarget = null; this.pending = null
+    const shut = n > this.save.open; this.dying = 0; this.cheat = shut || (again && this.cheat); this.cp = cp; this.resumed = resumed; this.useTarget = null; this.pending = null
     const c = cp === 0 && !resumed && def.start ? def.start : def.scenes[cp].cp, at = cp === 0 && !resumed && def.start ? [0, 0, 0] : def.scenes[cp].at
     this.player.place(at[0] + c.x, at[1] + c.y + 0.001, -(at[2] + c.f), c.yaw ?? 0); this.base = at[1] + c.y
     if (!again) this.fails = this.spent = 0
     this.level = new Level(this, def, cp)
-    this.save.level = n; this.save.cp = cp; if (!this.peek) this.save.open = Math.max(this.save.open, n)
-    this.onSave(this.save); this.onLevel(this.level, resumed)
+    if (!shut) { this.save.level = n; this.save.cp = cp; this.onSave(this.save) }
+    this.onLevel(this.level, resumed)
   }
   respawn() { this.respawns++; this.load(this.level.def.n, this.cp, true) }
   die(why: string) {
@@ -69,15 +67,16 @@ export class Core {
   }
   win() {
     if (this.won) return
-    this.won = true; this.save.won = true; this.save.level = 1; this.save.cp = 0; if (!this.peek) this.save.open = this.levels.length
-    this.onSave(this.save); this.onWin()
+    this.won = true; if (!this.cheat) { this.save.won = true; this.save.level = 1; this.save.cp = 0; this.save.open = this.levels.length; this.onSave(this.save) }
+    this.onWin()
   }
-  next() { if (this.won || this.pending) return; const n = this.level.def.n; this.onPass(n, this.spent, this.fails); if (n === this.levels.length) this.win(); if (!this.pending && n < this.levels.length) this.pending = () => this.load(n + 1, 0, false) }
+  next() { if (this.won || this.pending) return; const n = this.level.def.n; this.onPass(n, this.spent, this.fails); if (!this.cheat && n < this.levels.length) this.save.open = Math.max(this.save.open, n + 1); if (n === this.levels.length) this.win(); if (!this.pending && n < this.levels.length) this.pending = () => this.load(n + 1, 0, false) }
 
   tick(inp: Input) {
     const dt = Level.DT, L = this.level, p = this.player, st = this.save.stats
     if (!this.won) { st.time += dt; this.spent += dt; st.streak += dt; st.best = Math.max(st.best, st.streak) }
-    const free = this.god && !this.dying, [kp, kv] = this.keep, kg = p.ground; if (free) { this.cheat = true; kp.copy(p.pos); kv.copy(p.vel) }
+    if (this.god) this.cheat = true
+    const free = this.god && !this.dying, [kp, kv] = this.keep, kg = p.ground; if (free) { kp.copy(p.pos); kv.copy(p.vel) }
     L.tick(dt)
     if (free) { p.pos.copy(kp); p.vel.copy(kv); p.ground = kg } // правила комнаты тоже не двигают
     if (this.dying > 0) {

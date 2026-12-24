@@ -3,7 +3,7 @@ import { Core } from '../src/core/core'
 import { ROOM_DEFS, ROOMS } from '../src/rooms'
 import { Replay } from '../src/replay'
 import { Tape } from '../src/tape'
-import { Talk } from '../src/talk'
+import { heading, Talk } from '../src/talk'
 import { Bot } from './bot'
 import { run, toExit } from './lang'
 vi.setConfig({ testTimeout: 120000 })
@@ -26,8 +26,8 @@ it('знакомая ловушка: рестарт быстрый, новая �
   const c = new Core(ROOMS), time = (why: string) => { c.load(5); c.die(why); let t = 0; while (c.dying > 0) { c.tick(new Bot('01.1').inp); t++ } return t / 120 }
   const a = time('раз'), b = time('раз'), d = time('два'); expect(a).toBeGreaterThan(0.7); expect(b).toBeLessThan(0.5); expect(d).toBeGreaterThan(0.7)
 })
-it('комментатор: молчит между поводами, подряд не повторяется', () => {
+it('ведущий: молчит между поводами, подряд не повторяется', () => {
   if (part) return
-  const t = new Talk(), s = Array.from({ length: 40 }, (_, i) => t.death('л' + i, i + 1, i + 1)).filter(Boolean); expect(s.length).toBeGreaterThan(5); expect(s.length).toBeLessThan(12); expect(new Set(s).size).toBe(s.length)
-  const q = new Talk(); expect([q.death('а', 1, 5), q.death('а', 2, 6)]).toEqual(['', '']); expect(q.death('а', 3, 7)).toContain('Та же самая'); expect(q.enter(21)).toContain('Глава 2'); expect(q.enter(40)).toContain('босс'); expect(q.enter(5)).toBe('')
+  let now = 0; const t = new Talk(() => now += 30), s = Array.from({ length: 40 }, (_, i) => t.death(9, 'л' + i, i + 1, i + 200)).filter(l => !!l).map(l => l.id); expect(s.length).toBeGreaterThan(5); expect(s.length).toBeLessThan(12); expect(new Set(s).size).toBe(s.length)
+  const q = new Talk(() => now += 30); expect(q.death(9, 'а', 1, 5)).toBeNull(); q.death(9, 'а', 2, 6); expect(q.death(9, 'а', 3, 7)!.text).toContain('Та же самая'); expect(q.enter(40)!.id).toBe('bossin-1'); expect(q.enter(5)).toBeNull(); expect(heading(21)).toContain('Глава 2'); expect(heading(40)).toContain('босс')
 })

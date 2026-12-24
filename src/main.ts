@@ -13,11 +13,14 @@ import { dress } from './rooms/styles'
 import type { Skin } from './rooms/skins'
 import { TIPS } from './rooms/tips'
 import { Blood } from './blood'
-import { cleanNick, clock, dayRoom, MAX_NICK, merge, mergeDays, nickId, Player, rank, rankDay, Run, Runs, today } from './scores'
+import { cleanNick, clock, dayRoom, MAX_NICK, merge, mergeDays, nickId, Player, rank, rankDay, Run, Runs, today, mergeOld, type Old, onTrack, track } from './scores'
 import { CHAPTERS, chapterOf, isBoss, PER } from './chapters'
+import { MenuScene } from './menu-scene'
 import { Music } from './core/music'
 import { Clip, Replay } from './replay'
-import { Talk } from './talk'
+import { heading, type Line, Talk } from './talk'
+import { Journal } from './journal'
+import { CLUES, clue } from './rooms/clues'
 import { Tape } from './tape'
 
 const $ = (id: string) => document.getElementById(id)!
@@ -26,14 +29,14 @@ const read = <T,>(k: string): Partial<T> => { try { return JSON.parse(localStora
 const write = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch { /* хранилище закрыто */ } }
 const restore = (k: string, max: number, cps: number): Save => { const o = read<Save>(k), s: Save = o.v === 1 ? { ...newSave(), ...o, stats: { ...newSave().stats, ...o.stats } } : newSave(); s.level = Math.max(1, Math.min(max, s.level)); s.cp = Math.max(0, Math.min(cps, s.cp)); if (max > 100 && s.won && s.open === 100) s.level = s.open = 101 /* прошёл первую сотню, пока её было всего сто */; return s }
 // две игры на одном движке: двести комнат и первые десять павильонов, у каждой своё сохранение
-const GAMES = { rooms: { key: KEY + '-100', levels: ROOMS, save: restore(KEY + '-100', ROOMS.length, 0) }, halls: { key: KEY, levels: LEVELS, save: restore(KEY, LEVELS.length, 2) }, day: { key: KEY + '-day-save', levels: ROOMS, save: newSave() } }
+const GAMES = { rooms: { key: KEY + '-100', levels: ROOMS, save: restore(KEY + '-100', ROOMS.length, 0) }, halls: { key: KEY, levels: LEVELS, save: restore(KEY, LEVELS.length, 2) }, day: { key: KEY + '-day-save', levels: ROOMS, save: { ...newSave(), open: ROOMS.length } } }
 let game: { key: string; levels: LevelDef[]; save: Save } = GAMES.rooms, save = game.save
-const cfg = { sens: 1, fov: 75, vol: 0.7, music: 0.5, talk: true, calm: false, toggle: false, full: true, scale: 1, tips: true, god: false, ...read<object>(CFG) }
+const cfg = { sens: 1, fov: 75, vol: 0.7, music: 0.5, talk: true, voice: 0.8, subs: true, calm: false, toggle: false, full: true, scale: 1, tips: false, journal: false, god: false, ...read<object>(CFG) }
 /** режим разработчика: включает сервер переменной DEV_MODE. Тогда у всех есть бессмертие, подсказки и любая комната */
 let dev = false
 const panel = () => dev && (import.meta.env.DEV || new URLSearchParams(location.search).has('dev'))
 /** без режима разработчика начать можно только с открытой комнаты */
-function fit(s: Save) { if (!dev && s.level > s.open) { s.level = s.open; s.cp = 0 } }
+function fit(s: Save) { if (s.level > s.open) { s.level = s.open; s.cp = 0 } }
 
 const renderer = new THREE.WebGLRenderer({ canvas: $('c') as HTMLCanvasElement, antialias: true, powerPreference: 'high-performance' })
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap
@@ -53,6 +56,7 @@ function sunny(l: Level) {
 function shade() { for (const { b, m } of shades) { const on = b.cols.some(c => c.min.y < roof - 0.01); if (m[0].castShadow !== on) for (const q of m) q.castShadow = on } }
 const pool = Array.from({ length: 8 }, () => { const l = new THREE.PointLight(0xffffff, 0, 10, 1.6); scene.add(l); return { l, lamp: null as Lamp | null } })
 const core = new Core(game.levels, save)
+const lobby = new MenuScene(renderer)
 let level: Level, mode: 'menu' | 'play' | 'replay' = 'menu', slow = 1, colliders: THREE.LineSegments | null = null
 
 // ввод
@@ -68,13 +72,13 @@ addEventListener('keydown', e => {
   if (mode !== 'play') return
   if (e.code !== 'F5' && e.code !== 'F12') e.preventDefault()
   if (e.repeat) return
-  if (e.code === 'F2' && dev) { cfg.tips = !cfg.tips; write(CFG, cfg); return }
+  if (e.code === 'F2') { if (helpOk()) help(); return }
   if (e.code === 'KeyV' && lastTape && !core.dying && !core.won && roomy()) { startReplay(lastTape, play, 'Играть дальше'); return }
   if (e.code === 'F3' && dev && isRooms()) { setGod(!cfg.god); return }
   down.add(e.code); stale.delete(e.code)
   if (['ControlLeft', 'ControlRight', 'KeyC'].includes(e.code)) duck = !duck
   if (e.code === 'KeyR' && !core.won) core.respawn()
-  if (panel()) devKey(e.code)
+  if (panel()) { const was = devOn; devKey(e.code); if (was || devOn) core.cheat = true }
 })
 addEventListener('keyup', e => { down.delete(e.code); stale.delete(e.code) })
 addEventListener('mousemove', e => {
@@ -88,42 +92,56 @@ renderer.domElement.addEventListener('click', () => { if (mode === 'play') lock(
 // в браузере Ctrl+W закрывает вкладку, а это «присед и вперёд»: на весь экран сочетание можно забрать себе
 type KB = { keyboard?: { lock?: (k: string[]) => Promise<void> } }
 function full() { if (!document.fullscreenElement && cfg.full) document.documentElement.requestFullscreen?.().then(() => (navigator as KB).keyboard?.lock?.(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyR', 'KeyE', 'KeyC', 'ControlLeft', 'ControlRight', 'Space'])).catch(() => { /* останемся в окне */ }) }
-addEventListener('beforeunload', e => { if (mode === 'play') e.preventDefault() })
+addEventListener('beforeunload', e => { if (mode === 'play') e.preventDefault() }); addEventListener('pagehide', () => { if (mode === 'play') note('выход') })
 function lock() { const p = renderer.domElement.requestPointerLock() as unknown as Promise<void> | undefined; p?.catch?.(() => { /* клик по сцене захватит мышь ещё раз */ }) }
 
 core.onSave = s => write(game.key, s)
 function pick(g: typeof game) { game = g; save = g.save; core.levels = g.levels; core.save = save; core.won = false }
 // игрок и общий рейтинг: свои результаты лежат в браузере и целиком досылаются на сервер, поэтому обрыв связи их не теряет
 const NICK = KEY + '-nick', runsKey = () => `${KEY}-runs-${nickId(nick)}`
-const daysKey = () => `${KEY}-days-${nickId(nick)}`, dayRun = () => `${KEY}-day-${nickId(nick)}`
-let nick = '', runs: Runs = {}, days: Record<string, Run> = {}, passed = '', day = '', after: (() => void) | null = null
+const oldKey = () => `${KEY}-old-${nickId(nick)}`, daysKey = () => `${KEY}-days-${nickId(nick)}`, dayRun = () => `${KEY}-day-${nickId(nick)}`
+let nick = '', runs: Runs = {}, old: Old = {}, days: Record<string, Run> = {}, passed = '', day = '', after: (() => void) | null = null
 async function board(post = false): Promise<Player[] | null> {
-  try { const q = await fetch('api/scores', post ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nick, rooms: runs, days }) } : {}); return q.ok ? await q.json() : null } catch { return null }
+  try { const q = await fetch('api/scores', post ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nick, rooms: runs, days, old }) } : {}); return q.ok ? await q.json() : null } catch { return null }
 }
 function login(name: string) {
   const first = !localStorage.getItem(NICK), own = `${KEY}-100-${nickId(name)}`
   if (first && !localStorage.getItem(own)) write(own, GAMES.rooms.save) // прогресс до появления ников достаётся первому игроку
   nick = name; try { localStorage.setItem(NICK, name) } catch { /* хранилище закрыто */ }
-  runs = merge({}, read<Runs>(runsKey())); days = mergeDays({}, read(daysKey())); lastTape = null; GAMES.rooms.key = own; GAMES.rooms.save = restore(own, ROOMS.length, 0); fit(GAMES.rooms.save); passed = ''
+  old = mergeOld({}, read(oldKey())); runs = merge({}, read<Runs>(runsKey()), old); days = mergeDays({}, read(daysKey())); lastTape = null; GAMES.rooms.key = own; GAMES.rooms.save = restore(own, ROOMS.length, 0); fit(GAMES.rooms.save); passed = ''
   pick(GAMES.rooms); core.load(save.level); mainMenu(); void board(true)
 }
 core.onPass = (n, time, fails) => {
-  if (roomy() && tape?.ok && !core.cheat) lastTape = tape; tape = null
+  note('победа', { sec: Math.round(time * 10) / 10 }); if (roomy() && tape?.ok) lastTape = tape; tape = null
   if (isDay()) { const d = day, first = !days[d]; if (first) { days[d] = [Math.round(time * 100) / 100, fails, 0]; write(daysKey(), days) } after = () => dayBoard(d, first ? 'Зачёт!' : 'Тренировка окончена', [time, fails, 0]); return }
   if (!isRooms() || !nick) return
-  if (core.cheat) { passed = `\nКомната ${n} пройдена с бессмертием, в рейтинг не идёт`; return }
-  merge(runs, { [n]: [time, fails, dev && cfg.tips ? 1 : 0] }); write(runsKey(), runs); passed = `\nКомната ${n} пройдена за ${clock(time)}, дублей ${fails}${lastTape && lastTape.room === n && lastTape.takes.length > 1 ? '. V: посмотреть все попытки разом' : ''}`; bye = cfg.talk ? talk.pass(n, fails) : ''; void board(true)
+  const again = lastTape && lastTape.room === n && lastTape.takes.length > 1 ? '. V: посмотреть все попытки разом' : ''
+  if (core.cheat) { passed = `\nКомната ${n} пройдена. Тренировка, без зачёта${again}`; return }
+  merge(runs, { [n]: [time, fails, helped ? 1 : 0, fails, track(n)] }, old); write(runsKey(), runs); write(oldKey(), old); passed = `\nКомната ${n} пройдена за ${clock(time)}, дублей ${fails}${again}`; bye = cfg.talk ? talk.pass(n, fails) : null; void board(true)
 }
 const isRooms = () => game === GAMES.rooms, isDay = () => game === GAMES.day, roomy = () => isRooms() || isDay(), num = (n: number) => String(n)
 let whyT = 0, numT = 0
 // комментатор, музыка и плёнка попыток
-const talk = new Talk(), music = new Music(core.sound); let sayT = 0, bye = '', tape: Tape | null = null, lastTape: Tape | null = null
-function say(t: string) { if (t) { $('say').textContent = t; sayT = Math.max(3, t.length * 0.08) } }
+const talk = new Talk(), music = new Music(core.sound); let sayT = 0, bye: Line | null = null, tape: Tape | null = null, lastTape: Tape | null = null
+const VOICE = import.meta.glob<string>('./voice/*.{mp3,ogg,wav}', { eager: true, query: '?url', import: 'default' }), voiceOf = (id: string) => Object.entries(VOICE).find(([k]) => k.slice(8, k.lastIndexOf('.')) === id)?.[1]
+let sayWait = 0
+/** ведущий: голос, если есть файл, и строка внизу. wait - дать дочитать причину гибели, две шутки разом не показываем */
+function say(l: Line | null, wait = 0) {
+  if (!l || !cfg.talk) return; const url = voiceOf(l.id); if (url) void core.sound.voice(url, cfg.voice)
+  if (l.quiet || !cfg.subs) return; $('say').textContent = l.text; sayWait = wait; sayT = Math.max(3, l.text.length * 0.08)
+}
+const journal = new Journal(KEY + '-journal', () => cfg.journal), note = (what: Parameters<Journal['add']>[1], o = {}) => { if (isRooms()) journal.add(level.def.n, what, o) }
+// помощь: намёки по одному, потом решение. helped - уже подглядывал в этой комнате, результат идёт с пометкой
+let helpAt = 0, helped = false; const hits = new Map<string, [times: number, metre: number]>()
+const helpOk = () => isRooms() || (isDay() && !!days[day])
+const clues = () => CLUES[level.def.n] ?? [clue([...hits.values()].sort((a, b) => b[0] - a[0])[0]?.[1])]
+function help() { helpAt = (helpAt + 1) % (clues().length + 2); if (helpAt) { helped = true; note(helpAt > clues().length ? 'решение' : 'намёк') } }
 const blood = new Blood(scene)
 const spill = (n: number) => blood.spill(camera, core.player.pos.y, n)
 core.onSplat = () => spill(16)
 core.onSpared = w => { $('why').textContent = `Убило бы: ${w}`; whyT = 1.5 }
-core.onDeath = w => { spill(12); if (!roomy()) return; tape?.died(w); $('why').textContent = w; whyT = 4; if (cfg.talk) say(talk.death(w, core.fails, save.stats.deaths)); keepDay() }
+core.onDeath = w => { spill(12); if (!roomy()) return; tape?.died(w); $('why').textContent = w; whyT = 4; note('гибель', { why: w }); const h = hits.get(w) ?? [0, 0]; hits.set(w, [h[0] + 1, level.scenes[0].f * level.st.k])
+  const l = cfg.talk ? talk.death(level.def.n, w, core.fails, save.stats.deaths) : null; if (l) { say(l, 1.8); if (!l.quiet && cfg.subs) whyT = 1.8 } keepDay() }
 /** поставить комнату на сцену: свет, туман, стиль */
 function stage(l: Level) {
   level = l; blood.clear(); scene.add(l.root); sunny(l); const t = l.def.theme
@@ -133,38 +151,54 @@ function stage(l: Level) {
 core.onLevel = (l, again) => {
   const n = l.def.n; demo = 0; if (!again) whyT = numT = 0
   if (roomy()) { if (!again || tape?.room !== n) tape = new Tape(n); tape.begin(core); music.set(chapterOf(n), isBoss(n)) } else { tape = null; music.set(n - 1, false) }
-  if (isRooms() && !again) { say(`${bye} ${talk.enter(n)}`.trim()); bye = '' } if (roomy() && !again) { $('num').textContent = `${num(l.def.n)}  ${l.def.title}${passed}`; numT = passed ? 6 : 3; passed = '' } stage(l)
+  if (!again) { hits.clear(); helpAt = 0; helped = false; sayT = 0; if (cfg.tips && helpOk()) { helpAt = 1; helped = true } }
+  if (isRooms() && !again) { say(bye ?? (mode === 'play' && cfg.talk ? talk.enter(n) : null)); bye = null } if (roomy() && !again) { const h = isRooms() ? heading(n) : ''; $('num').textContent = `${num(l.def.n)}  ${l.def.title}${h}${passed}`; numT = passed || h ? 6 : 3; passed = '' } stage(l)
+  if (!again && mode === 'play') note('вход')
   yaw = core.player.yaw; pitch = 0; duck = false; for (const k of down) stale.add(k)
 }
 let shake = 0
 core.sound.onBoom = p => { if (!cfg.calm) shake = Math.max(shake, 0.05 * Math.max(0, 1 - p.distanceTo(core.player.pos) / 14)) }
 core.onWin = () => { setTimeout(credits, isRooms() ? 1200 : 9500) }
 
-// режим разработчика: как пройти комнату и где ты сейчас, F2 показывает и прячет подсказку
-let tipFor = 0
-function setGod(on: boolean) { cfg.god = on; write(CFG, cfg) }
+/** бессмертие есть только в режиме разработчика; включил хоть на миг - комната идёт тренировкой до чистого рестарта */
+function setGod(on: boolean) { cfg.god = on; write(CFG, cfg); if (on && !home && isRooms()) core.cheat = true }
+let tipFor = ''
 function tip() {
-  const on = dev && cfg.tips && isRooms() && mode === 'play', n = level.def.n; $('tip').style.display = on ? 'block' : 'none'; if (!on) return
-  if (tipFor !== n) { tipFor = n; const h = document.createElement('b'), o = document.createElement('ol'); h.textContent = `Как пройти комнату ${n}`; for (const t of TIPS[n - 1]) { const l = document.createElement('li'); l.textContent = t; o.append(l) } $('tiptext').replaceChildren(h, o) }
-  const s = level.scenes[0], w = (level.rooms[0].x1 - level.rooms[0].x0) / 2, x = s.x / w
-  $('tippos').textContent = `Бессмертие (F3): ${cfg.god ? 'включено' : 'выключено'}. Ты сейчас: ${Math.max(0, s.f * level.st.k).toFixed(1)} м, ${x < -0.6 ? 'у левой стены' : x < -0.2 ? 'слева' : x > 0.6 ? 'у правой стены' : x > 0.2 ? 'справа' : 'по центру'}`
+  const c = clues(), full = helpAt > c.length, n = level.def.n, on = helpAt > 0 && helpOk() && mode === 'play'; $('tip').style.display = on ? 'block' : 'none'; if (!on) return
+  const key = `${n}|${helpAt}|${full ? '' : c[helpAt - 1]}`
+  if (tipFor !== key) { tipFor = key; const h = el('b', '', full ? `Как пройти комнату ${n}` : 'Намёк'); if (full) { const o = el('ol'); for (const t of TIPS[n - 1]) o.append(el('li', '', t)); $('tiptext').replaceChildren(h, o) } else $('tiptext').replaceChildren(h, el('p', '', c[helpAt - 1])) }
+  const s = level.scenes[0], x = s.x / ((level.rooms[0].x1 - level.rooms[0].x0) / 2), at = `Ты прошёл ${Math.max(0, s.f * level.st.k).toFixed(1)} м`
+  $('tippos').textContent = full ? dev ? `${at}, ${x < -0.6 ? 'у левой стены' : x < -0.2 ? 'слева' : x > 0.6 ? 'у правой стены' : x > 0.2 ? 'справа' : 'по центру'}` : at : `F2: ${helpAt < c.length ? 'ещё намёк' : 'подробное решение'}`
 }
 // меню
 const ui = $('ui'), min = (s: number) => `${Math.floor(s / 60)} мин ${Math.floor(s % 60)} с`
 type Item = [title: string, fn: () => void, note?: string, on?: boolean]
 /** home - экран главного меню: за ним картинка, а не комната */
 let home = false
+/** откуда ушли с экрана: при возврате фокус встаёт туда же */
+const trail = new Map<string, string>()
+addEventListener('keydown', e => {
+  if (mode !== 'menu' || !ui.classList.contains('on')) return
+  lobby.wake(); const at = document.activeElement as HTMLElement | null
+  if (e.code === 'Escape') { const card = ui.querySelector<HTMLElement>('.card'); if (card && !card.hidden) { ui.querySelector<HTMLElement>('.who-am')!.click(); ui.querySelector<HTMLElement>('.who-am')!.focus(); return } [...ui.querySelectorAll<HTMLElement>('.tile')].find(t => t.querySelector('b')?.textContent === 'Назад')?.click(); return }
+  const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.code]; if (!step || at instanceof HTMLInputElement) return
+  const all = [...ui.querySelectorAll<HTMLElement>('button:not(:disabled)')].filter(b => !b.closest('[hidden]')); if (!all.length) return
+  const i = all.indexOf(at!), cell = at?.classList.contains('cell') && (e.code === 'ArrowDown' || e.code === 'ArrowUp') ? PER : 1; e.preventDefault(); all[(i < 0 ? 0 : i + step * cell + all.length) % all.length].focus()
+})
+addEventListener('mousemove', () => { if (home) lobby.wake() })
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = '') => { const e = document.createElement(tag); e.className = cls; e.textContent = text; return e }
 /** значки главного меню, контуром 24 на 24 */
 const ICONS = {
   arrow: 'M3 12h18M14 5l7 7-7 7', user: 'M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9M4 21v-1a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v1',
+  film: 'M3 10h18v11H3zM3 10l-1-4 17-4 1 4zM7.5 4.8l2 3.6M13 3.4l2 3.6', down: 'M5 9l7 7 7-7',
   rooms: 'M12 3 2 8l10 5 10-5zM2 12l10 5 10-5M2 16l10 5 10-5', day: 'M4 6h16v15H4zM4 11h16M8 3v5M16 3v5', rating: 'M3 21v-7h4v7zM10 21V9h4v12zM17 21V3h4v18z',
   gear: 'M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M10.3 2h3.4l.6 2.9 1.9.8 2.5-1.6 2.4 2.4-1.6 2.5.8 1.9 2.9.6v3.4l-2.9.6-.8 1.9 1.6 2.5-2.4 2.4-2.5-1.6-1.9.8-.6 2.9h-3.4l-.6-2.9-1.9-.8-2.5 1.6-2.4-2.4 1.6-2.5-.8-1.9L.8 13.7v-3.4l2.9-.6.8-1.9-1.6-2.5 2.4-2.4 2.5 1.6 1.9-.8z',
 }
 function icon(k: keyof typeof ICONS) { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); s.setAttribute('viewBox', '-1 -1 26 26'); s.setAttribute('class', 'ic'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', ICONS[k]); s.append(p); return s }
 /** плитка меню: название, пояснение, а у переключателей ещё и рычажок */
 function tile([t, fn, note, on]: Item, cls = '') {
-  const q = el('button', `tile ${cls}`); q.append(el('b', '', t)); if (note) q.append(el('small', '', note)); q.onclick = fn
+  const run = () => { if (t !== 'Назад') trail.set(ui.querySelector('h1')?.textContent ?? '', t); fn() }
+  const q = el('button', `tile ${cls}`); q.append(el('b', '', t)); if (note) q.append(el('small', '', note)); q.onclick = run
   if (on !== undefined) { q.classList.add('switch'); q.setAttribute('role', 'switch'); q.setAttribute('aria-checked', String(on)); q.append(el('i')) }
   return q
 }
@@ -173,7 +207,8 @@ function show(title: string, sub: string, items: Item[], extra?: HTMLElement) {
   const head = el('header'), nav = el('nav'), keys = items.filter(i => i[3] === undefined), sw = items.filter(i => i[3] !== undefined)
   head.append(el('h1', '', title), el('p', 'sub', sub)); keys.forEach((i, n) => nav.append(tile(i, n || extra ? '' : 'main')))
   const row = el('div', 'switches'); sw.forEach(i => row.append(tile(i)))
-  screen(extra ? 'wide' : 'side', head, extra, nav, sw.length ? row : undefined)
+  const box = screen(extra ? 'wide' : 'side', head, extra, nav, sw.length ? row : undefined), all = [...box.querySelectorAll<HTMLElement>('.tile')], from = trail.get(title); trail.delete(title)
+  if (home) lobby.redraw(); (all.find(t => t.querySelector('b')!.textContent === from) ?? all[0])?.focus({ preventScroll: true })
 }
 /** все комнаты одним полем: 20 в ряд, подробности о той, что под курсором, в строке над полем */
 function field(cell: (n: number) => { cls: string; note?: string; info: string; go?: () => void }, hint: string) {
@@ -181,10 +216,10 @@ function field(cell: (n: number) => { cls: string; note?: string; info: string; 
   ROOMS.forEach(l => { if (l.n % PER === 1) g.append(el('span', 'chap', CHAPTERS[chapterOf(l.n)])); const c = cell(l.n), q = el('button', `cell ${c.cls}${isBoss(l.n) ? ' boss' : ''}`, String(l.n)); if (c.note) q.append(el('small', '', c.note)); q.onmouseenter = q.onfocus = () => { info.textContent = c.info }; q.setAttribute('aria-label', c.info); if (c.go) q.onclick = c.go; else q.setAttribute('aria-disabled', 'true'); g.append(q) })
   g.onmouseleave = () => { info.textContent = hint }; w.append(info, g); return w
 }
-function play() { mode = 'play'; home = false; fps = 60; slowT = 0; ui.classList.remove('on'); down.clear(); stale.clear(); core.sound.start(); core.sound.suspend(false); core.sound.setVolume(cfg.vol); last = performance.now(); full(); lock() }
+function play() { mode = 'play'; trail.clear(); home = false; fps = 60; slowT = 0; ui.classList.remove('on'); down.clear(); stale.clear(); core.sound.start(); core.sound.suspend(false); core.sound.setVolume(cfg.vol); last = performance.now(); full(); lock() }
 function pause() { mode = 'menu'; keepDay(); down.clear(); core.sound.suspend(true); write(game.key, core.save); pauseMenu() }
 function startAt(n: number, cp = 0) { core.won = false; core.load(n, cp); play() }
-const tipItem = (back: () => void): Item[] => dev ? [['Подсказки', () => { cfg.tips = !cfg.tips; write(CFG, cfg); back() }, 'как пройти комнату, F2', cfg.tips]] : []
+const helpItem = (): Item[] => helpOk() ? [[helpAt < clues().length ? 'Намёк' : helpAt === clues().length ? 'Подробное решение' : 'Убрать решение', () => { help(); play() }, 'F2 во время игры']] : []
 const godItem = (back: () => void): Item[] => dev ? [['Бессмертие', () => { setGod(!cfg.god); back() }, 'ловушки не трогают, F3', cfg.god]] : []
 function who() {
   home = true; const g = document.createElement('form'), i = document.createElement('input'), e = document.createElement('p'), q = document.createElement('button'); let sure = ''
@@ -209,7 +244,7 @@ function startDay() {
 async function dayBoard(d = today(), title = 'Комната дня', mine?: Run) {
   if (isDay()) { mode = 'menu'; document.exitPointerLock?.(); core.sound.suspend(true); pick(GAMES.rooms); core.load(save.level, save.cp) }
   home = true; const n = dayRoom(d), t = lastTape, back = () => { void dayBoard(d) }, items: Item[] = [[days[d] ? 'Потренироваться' : 'Начать забег', startDay, days[d] ? 'в зачёт уже не пойдёт' : 'в зачёт идёт первый проход'], ...(mine && t && t.room === n ? [['Повтор попыток', () => startReplay(t, back, 'К комнате дня')] as Item] : []), ['Назад', mainMenu]]
-  const sub = `${d.split('-').reverse().join('.')}. Комната ${n}. ${ROOMS[n - 1].title}. Одна на всех, подсказок нет. Выше тот, у кого меньше гибелей, потом кто быстрее.${mine ? ` Сейчас: ${clock(mine[0])}, гибелей ${mine[1]}.` : ''}`
+  const sub = `${d.split('-').reverse().join('.')}. Комната ${n}. ${ROOMS[n - 1].title}. Одна на всех, до зачёта подсказок нет. Выше тот, у кого меньше гибелей, потом кто быстрее.${mine ? ` Сейчас: ${clock(mine[0])}, гибелей ${mine[1]}.` : ''}`
   show(title, sub, items); const h = ui.firstChild, all = await board(!!nick); if (ui.firstChild !== h) return
   const list = rankDay(all ?? [{ nick, rooms: {}, days }], d); show(title, sub + (all ? '' : ' Общий рейтинг недоступен.'), items, list.length ? table(['', 'Ник', 'Гибелей', 'Время'], list.map((p, i) => [i + 1, p.nick, p.deaths, clock(p.time)]), list.findIndex(p => nickId(p.nick) === nickId(nick))) : el('p', 'info', 'Сегодня её ещё никто не прошёл.'))
 }
@@ -237,10 +272,10 @@ async function rating(back: () => void, by: 'time' | 'deaths' = 'time') {
   show('Рейтинг', 'Загружаю...', [['Назад', back]]); const h = ui.firstChild, all = await board(true); if (ui.firstChild !== h) return // уже ушли с экрана
   const list = rank(all ?? [{ nick, rooms: runs }], by).filter(p => p.passed || nickId(p.nick) === nickId(nick))
   const one = (k: number) => {
-    const p = list[k], best = (n: number) => list.filter(q => q.rooms[n]).sort((a, b) => a.rooms[n][0] - b.rooms[n][0])[0]
+    const p = list[k], best = (n: number) => list.filter(q => q.rooms[n] && onTrack(n, q.rooms[n])).sort((a, b) => a.rooms[n][0] - b.rooms[n][0])[0]
     show(p.nick, `Пройдено ${p.passed} из ${ROOMS.length}, самая дальняя ${p.far || '-'}, общее время ${clock(p.time)}, гибелей на первых прохождениях ${p.deaths}`, [['Назад', () => rating(back, by)]], field(n => {
       const q = p.rooms[n], b = best(n), name = `${n}. ${ROOMS[n - 1].title}`, rec = b ? `Рекорд ${clock(b.rooms[n][0])}, ${b.nick}` : 'Её ещё никто не прошёл'
-      return q ? { cls: b === p ? 'done best' : 'done', note: clock(q[0]), info: `${name}. Время ${clock(q[0])}, дублей ${q[1]}${q[2] ? ', с подсказками' : ''}. ${b === p ? 'Это рекорд' : rec}` } : { cls: 'shut', info: `${name}. Не пройдена. ${rec}` }
+      return q ? { cls: b === p ? 'done best' : 'done', note: clock(q[0]), info: `${name}${onTrack(n, q) ? '' : ' (прежняя трасса, с рекордом не сравниваем)'}. Время ${clock(q[0])}, дублей ${q[1]}${q[2] ? ', с подсказками' : ''}. ${b === p ? 'Это рекорд' : rec}` } : { cls: 'shut', info: `${name}. Не пройдена. ${rec}` }
     }, 'Наведи на комнату. Жёлтые это рекорды.'))
   }
   show('Рейтинг', `${all ? '' : 'Общий рейтинг недоступен, видно только твои результаты. '}Выше тот, кто прошёл больше комнат, при равенстве тот, ${by === 'time' ? 'кто быстрее' : 'у кого меньше гибелей на первом прохождении'}. Нажми на ник, чтобы увидеть время по комнатам. В скобках: пройдено с подсказками.`, [['Назад', back], by === 'time' ? ['По гибелям', () => rating(back, 'deaths'), 'у кого меньше'] : ['По времени', () => rating(back), 'кто быстрее'], ...(back === mainMenu ? [['Комната дня', () => dayBoard()] as Item] : [])],
@@ -249,43 +284,48 @@ async function rating(back: () => void, by: 'time' | 'deaths' = 'time') {
 function mainMenu() {
   home = true; if (!isRooms()) { pick(GAMES.rooms); core.load(save.level) }
   const s = GAMES.rooms.save, fresh = s.open === 1 && s.stats.deaths === 0 && s.level === 1, rooms = (fn: () => void) => () => { pick(GAMES.rooms); fn() }
-  const go = el('button', 'play'), h = el('h1', 'logo'), list = el('nav', 'menu'), me = el('div', 'me'); h.append(el('span', '', 'Nice'), el('span', '', 'Try'))
-  go.append(el('b', '', fresh ? 'Начать' : 'Продолжить'), icon('arrow')); go.onclick = rooms(() => startAt(s.level)); me.append(icon('user'), el('span', '', nick))
-  const item = (ic: keyof typeof ICONS, t: string, fn: () => void, note?: HTMLElement) => { const b = el('button', 'item'); b.append(icon(ic), el('b', '', t)); if (note) b.append(note); b.onclick = fn; list.append(b) }
+  const go = el('button', 'play'), h = el('h1', 'logo'), list = el('nav', 'menu'), me = el('div', 'me'), who = el('button', 'who-am'), card = el('div', 'card'); h.append(el('span', '', 'Nice'), el('span', '', 'Try'))
+  go.append(el('b', '', fresh ? 'Начать' : 'Продолжить'), icon('arrow')); go.onclick = rooms(() => startAt(s.level)); who.append(icon('user'), el('span', '', nick), icon('down')); who.setAttribute('aria-expanded', 'false'); who.setAttribute('aria-label', `Профиль: ${nick}`); card.hidden = true
+  who.onclick = () => { card.hidden = !card.hidden; who.setAttribute('aria-expanded', String(!card.hidden)) }
+  const wipe = el('button', 'item', ''); wipe.append(el('b', '', 'Сбросить прогресс')); wipe.onclick = () => erase(mainMenu); card.append(el('p', 'full', nick), el('p', 'sub', `Пройдено ${Object.keys(runs).length} из ${ROOMS.length}`), wipe); me.append(who, card)
+  go.onmouseenter = go.onfocus = () => lobby.hover(true); go.onmouseleave = go.onblur = () => lobby.hover(false)
+  const item = (ic: keyof typeof ICONS, t: string, fn: () => void, note?: HTMLElement) => { const b = el('button', 'item'); b.append(icon(ic), el('b', '', t)); if (note) b.append(note); b.onclick = () => { trail.set('main', t); fn() }; list.append(b) }
   const dot = el('i', 'dot'); dot.title = 'Сегодня ещё не пройдена'
-  item('rooms', 'Комнаты', rooms(() => floors(mainMenu)), el('small', '', `${Object.keys(runs).length} / ${ROOMS.length}`)); item('day', 'Комната дня', () => dayBoard(), days[today()] ? undefined : dot); item('rating', 'Рейтинг', () => rating(mainMenu)); item('gear', 'Настройки', () => settings(mainMenu))
-  const sw = el('div', 'switches'); sw.append(...[...godItem(mainMenu), ...tipItem(mainMenu)].map(i => tile(i)))
-  screen('main', h, el('p', 'room', `Комната ${s.level}`), el('p', 'sub', ROOMS[s.level - 1].title), go, list, sw.childNodes.length ? sw : undefined, me); go.focus({ preventScroll: true })
+  item('rooms', 'Комнаты', rooms(() => floors(mainMenu)), el('small', '', `${Object.keys(runs).length} / ${ROOMS.length}`)); item('day', 'Комната дня', () => dayBoard(), days[today()] ? undefined : dot); item('rating', 'Рейтинг', () => rating(mainMenu)); item('gear', 'Настройки', () => settings(mainMenu)); item('film', 'Первые павильоны', () => { pick(GAMES.halls); floors(mainMenu) })
+  screen('main', h, el('p', 'room', `Комната ${s.level}`), el('p', 'sub', ROOMS[s.level - 1].title), go, list, me); lobby.redraw()
+  const from = trail.get('main'), back = [...list.children].find(b => b.querySelector('b')!.textContent === from) as HTMLElement | undefined; trail.delete('main'); (back ?? go).focus({ preventScroll: true })
 }
 function pauseMenu() {
   home = false
-  if (isDay()) return show('Комната дня', `Комната ${num(level.def.n)}. ${level.def.title}. Время: ${clock(core.spent)}, гибелей: ${core.fails}. ${days[day] ? 'Это тренировка.' : 'Выход счёт не сбросит.'}`, [['Продолжить', play], ['Повторить это место', () => { core.respawn(); play() }], ['Настройки', () => settings(pauseMenu)], ['В главное меню', mainMenu]])
-  show('Пауза', `${isRooms() ? 'Комната' : 'Павильон'} ${num(level.def.n)}. ${level.def.title}${isRooms() ? `. Время здесь: ${clock(core.spent)}, дублей: ${core.fails}` : ''}`, [
+  if (isDay()) return show('Комната дня', `Комната ${num(level.def.n)}. ${level.def.title}. Время: ${clock(core.spent)}, гибелей: ${core.fails}. ${days[day] ? 'Это тренировка, без зачёта.' : 'Выход счёт не сбросит.'}`, [['Продолжить', play], ...helpItem(), ['Повторить это место', () => { core.respawn(); play() }], ['Настройки', () => settings(pauseMenu)], ['В главное меню', mainMenu]])
+  show('Пауза', `${isRooms() ? 'Комната' : 'Павильон'} ${num(level.def.n)}. ${level.def.title}${isRooms() ? `. Время здесь: ${clock(core.spent)}, дублей: ${core.fails}` : ''}${core.cheat ? '. Тренировка, без зачёта' : ''}`, [
     ['Продолжить', play],
     ...(core.fails >= 3 && HINTS[level.def.scenes[core.cp].id] ? [['Пересмотреть дубль', () => { core.respawn(); demo = 5; play() }] as Item] : []),
     ...(isRooms() && lastTape ? [['Повтор попыток', () => startReplay(lastTape!, play, 'Играть дальше'), `комната ${lastTape.room}, попыток ${lastTape.total}`] as Item] : []),
-    ...(isRooms() ? [['Рейтинг', () => rating(pauseMenu)] as Item, ...godItem(pauseMenu), ...tipItem(pauseMenu)] : []), ['Повторить это место', () => { core.respawn(); play() }], ...(isRooms() ? ((dev || core.fails >= 25) && level.def.n < ROOMS.length ? [['Пропустить комнату', () => startAt(level.def.n + 1)] as Item] : []) : [['Этаж сначала', () => startAt(level.def.n)] as Item]), [isRooms() ? 'Комнаты' : 'Павильоны', () => floors(pauseMenu)], ['Настройки', () => settings(pauseMenu)], ['В главное меню', mainMenu],
+    ...(isRooms() ? [['Рейтинг', () => rating(pauseMenu)] as Item, ...helpItem(), ...(core.cheat && level.def.n <= save.open ? [['Чистый рестарт', () => { setGod(false); startAt(level.def.n) }, 'снова в зачёт'] as Item] : []), ...godItem(pauseMenu)] : []), ['Повторить это место', () => { core.respawn(); play() }], ...(isRooms() ? ((dev || core.fails >= 25) && level.def.n < ROOMS.length ? [['Пропустить комнату', () => { if (core.fails >= 25 && !core.cheat) save.open = Math.max(save.open, level.def.n + 1); note('выход'); startAt(level.def.n + 1) }] as Item] : []) : [['Этаж сначала', () => startAt(level.def.n)] as Item]), [isRooms() ? 'Комнаты' : 'Павильоны', () => floors(pauseMenu)], ['Настройки', () => settings(pauseMenu)], ['В главное меню', () => { note('выход'); mainMenu() }],
   ])
 }
 function floors(back: () => void) {
-  const bonus = dev || save.open > PER // старые десять павильонов: награда за первого босса
-  if (isRooms()) { show('Комнаты', '', [['Назад', back], ...(back === mainMenu ? [['Бонус: павильоны', () => { pick(GAMES.halls); floors(() => { pick(GAMES.rooms); core.load(save.level); floors(mainMenu) }) }, bonus ? '10 больших этажей' : `откроются после комнаты ${PER}`] as Item] : [])], field(n => {
+  if (isRooms()) return show('Комнаты', '', [['Назад', back]], field(n => {
     const ok = n <= save.open || dev, q = runs[n]
     return { cls: `${q ? 'done' : ok ? 'open' : 'shut'}${n === save.level ? ' now' : ''}`, note: q && clock(q[0]), info: ok ? `${n}. ${ROOMS[n - 1].title}${q ? `. Твоё время ${clock(q[0])}, дублей ${q[1]}` : ''}` : `${n}. Ещё закрыта`, go: ok ? () => startAt(n) : undefined }
-  }, `Пройдено ${Object.keys(runs).length} из ${ROOMS.length}. Зелёные пройдены, жёлтая рамка там, где ты остановился.`)); const q = [...ui.querySelectorAll<HTMLButtonElement>('nav .tile')].find(t => t.textContent!.startsWith('Бонус')); if (q) q.disabled = !bonus; return }
+  }, `Пройдено ${Object.keys(runs).length} из ${ROOMS.length}. Зелёные пройдены, жёлтая рамка там, где ты остановился.`))
   const g = el('div', 'halls'); game.levels.forEach(l => { const ok = l.n <= save.open, q = tile([ok ? l.title : 'Закрыт', () => startAt(l.n), `павильон ${num(l.n)}`]); q.disabled = !ok; g.append(q) })
-  show('Бонус: павильоны', 'Десять больших этажей по три ловушки', [['Назад', back]], g)
+  show('Первые павильоны', 'Десять больших этажей по три ловушки', [['Назад', back]], g)
+}
+function erase(back: () => void) {
+  show('Сбросить прогресс?', isRooms() ? `Закроются все комнаты, кроме первой, счёт гибелей обнулится. Вернуть нельзя. Результаты в рейтинге (${Object.keys(runs).length}) останутся.` : 'Открытые этажи и статистика пропадут. Вернуть нельзя.', [['Назад', back], ['Да, сбросить', () => { Object.assign(save, newSave()); write(game.key, save); core.load(1); mainMenu() }]])
 }
 function settings(back: () => void) {
   const g = el('div', 'set')
-  const row = (t: string, k: 'sens' | 'fov' | 'vol' | 'music' | 'scale', a: number, b: number, st: number, f: (v: number) => string) => {
+  const row = (t: string, k: 'sens' | 'fov' | 'vol' | 'music' | 'voice' | 'scale', a: number, b: number, st: number, f: (v: number) => string) => {
     const l = document.createElement('label'), i = document.createElement('input'), o = document.createElement('span'); i.type = 'range'; i.min = String(a); i.max = String(b); i.step = String(st); i.value = String(cfg[k]); o.textContent = f(cfg[k])
     i.oninput = () => { cfg[k] = +i.value; o.textContent = f(cfg[k]); write(CFG, cfg); apply() }; l.append(t, i, o); g.append(l)
   }
-  const flag = (t: string, k: 'calm' | 'toggle' | 'full' | 'talk') => { const l = document.createElement('label'), i = document.createElement('input'); i.type = 'checkbox'; i.checked = cfg[k]; i.onchange = () => { cfg[k] = i.checked; duck = false; write(CFG, cfg) }; l.append(t, i); g.append(l) }
-  row('Чувствительность мыши', 'sens', 0.2, 3, 0.05, v => v.toFixed(2)); row('Поле зрения', 'fov', 55, 100, 1, v => String(v)); row('Громкость', 'vol', 0, 1, 0.05, v => Math.round(v * 100) + '%'); row('Музыка', 'music', 0, 1, 0.05, v => v ? Math.round(v * 100) + '%' : 'нет'); row('Чёткость картинки', 'scale', 0.5, 1.5, 0.1, v => v.toFixed(1))
-  flag('Комментатор', 'talk'); flag('Меньше тряски', 'calm'); flag('Присед переключением', 'toggle'); flag('Во весь экран', 'full')
-  show('Настройки', 'Сохраняются сразу', [...([['Стереть прогресс', () => show('Стереть прогресс?', isRooms() ? 'Открытые комнаты и счёт дублей пропадут. Результаты в рейтинге останутся.' : 'Открытые этажи и статистика пропадут.', [['Да, стереть', () => { Object.assign(save, newSave()); write(game.key, save); core.load(1); mainMenu() }], ['Нет, оставить', () => settings(back)]])]] as Item[]), ['Назад', back]], g)
+  const flag = (t: string, k: 'calm' | 'toggle' | 'full' | 'talk' | 'subs' | 'tips' | 'journal') => { const l = document.createElement('label'), i = document.createElement('input'); i.type = 'checkbox'; i.checked = cfg[k]; i.onchange = () => { cfg[k] = i.checked; duck = false; write(CFG, cfg) }; l.append(t, i); g.append(l) }
+  row('Чувствительность мыши', 'sens', 0.2, 3, 0.05, v => v.toFixed(2)); row('Поле зрения', 'fov', 55, 100, 1, v => String(v)); row('Громкость', 'vol', 0, 1, 0.05, v => Math.round(v * 100) + '%'); row('Музыка', 'music', 0, 1, 0.05, v => v ? Math.round(v * 100) + '%' : 'нет'); row('Громкость ведущего', 'voice', 0, 1, 0.05, v => v ? Math.round(v * 100) + '%' : 'нет'); row('Чёткость картинки', 'scale', 0.5, 1.5, 0.1, v => v.toFixed(1))
+  flag('Ведущий', 'talk'); flag('Субтитры ведущего', 'subs'); flag('Намёк сразу при входе', 'tips'); flag('Меньше тряски', 'calm'); flag('Присед переключением', 'toggle'); flag('Во весь экран', 'full'); flag('Журнал для теста (только в этом браузере)', 'journal')
+  show('Настройки', 'Сохраняются сразу', [['Назад', back], ...(isRooms() ? godItem(() => settings(back)) : []), ...(journal.notes.length ? [['Скачать журнал', () => journal.save(), `записей: ${journal.notes.length}`], ['Очистить журнал', () => { journal.clear(); settings(back) }]] as Item[] : []), ...(isRooms() || isDay() ? [] : [['Стереть прогресс', () => erase(() => settings(back))] as Item])], g)
 }
 function credits() {
   if (!core.won) return
@@ -295,7 +335,7 @@ function credits() {
 /** авточёткость: меньше 50 кадров две секунды подряд - рисуем на ступень мельче, до 60% */
 let auto = 1, slowT = 0
 function ease(dt: number) { slowT = fps < 50 ? slowT + dt : 0; if (slowT > 2 && auto > 0.61) { auto -= 0.1; slowT = 0; fps = 60; renderer.setPixelRatio(Math.min(2, devicePixelRatio) * cfg.scale * auto) } }
-function apply() { music.volume = cfg.music; if (clip) return; camera.fov = cfg.fov; core.halfFov = cfg.fov / 2; core.sound.setVolume(cfg.vol); renderer.setPixelRatio(Math.min(2, devicePixelRatio) * cfg.scale * auto); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix() }
+function apply() { music.volume = cfg.music; if (clip) return; camera.fov = cfg.fov; core.halfFov = cfg.fov / 2; core.sound.setVolume(cfg.vol); renderer.setPixelRatio(Math.min(2, devicePixelRatio) * cfg.scale * auto); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); lobby.redraw() }
 addEventListener('resize', apply)
 
 // свет: восемь ближайших ламп
@@ -313,6 +353,7 @@ let last = performance.now(), acc = 0, stepAt = 0, fps = 60, demo = 0
 const look = new THREE.Vector3(), ear = new THREE.Vector3()
 function frame(now: number) {
   requestAnimationFrame(frame)
+  if (mode === 'menu' && home) { lobby.tick(Math.min(0.1, (now - last) / 1000)); last = now; return }
   if (mode === 'menu' && now - last < 200) return // под меню картинка стоит, хватит пяти кадров в секунду
   const dt = Math.min(0.1, (now - last) / 1000); last = now
   if (dt > 0) fps += (1 / dt - fps) * 0.05
@@ -341,8 +382,9 @@ function frame(now: number) {
   ear.copy(camera.position); camera.position.x *= level.st.k; camera.position.z *= level.st.k
   blood.tick(mode === 'play' ? dt : 0, p.pos.y); $('blood').style.opacity = core.dying > 0 ? '1' : '0'; lights(dt); shade(); animateLava(level.time); tip(); core.sound.listener(ear, camera.getWorldDirection(look))
   $('use').style.display = mode === 'play' && core.useTarget?.hint ? 'block' : 'none'; $('dot').style.display = mode === 'play' ? 'block' : 'none'
-  const cnt = mode === 'play' && roomy() ? `Гибелей здесь ${core.fails}, всего ${isDay() ? core.fails : save.stats.deaths}` : ''; if ($('count').textContent !== cnt) $('count').textContent = cnt
-  $('say').style.opacity = mode === 'play' ? String(Math.max(0, Math.min(1, sayT))) : '0'; if (mode === 'play') { whyT -= dt; numT -= dt; sayT -= dt } $('why').style.opacity = mode === 'play' ? String(Math.max(0, Math.min(1, whyT))) : '0'; $('num').style.opacity = mode === 'play' ? String(Math.max(0, Math.min(1, numT))) : '0'
+  if (slow !== 1) core.cheat = true
+  const cnt = mode === 'play' && roomy() ? `${core.cheat ? 'Тренировка · без зачёта\n' : ''}Гибелей здесь ${core.fails}, всего ${isDay() ? core.fails : save.stats.deaths}${!helpAt && helpOk() && [...hits.values()].some(h => h[0] >= 3) ? '\nF2: намёк' : ''}` : ''; if ($('count').textContent !== cnt) $('count').textContent = cnt
+  $('say').style.opacity = mode === 'play' && sayWait <= 0 ? String(Math.max(0, Math.min(1, sayT))) : '0'; if (mode === 'play') { whyT -= dt; numT -= dt; if (sayWait > 0) sayWait -= dt; else sayT -= dt } $('why').style.opacity = mode === 'play' ? String(Math.max(0, Math.min(1, whyT))) : '0'; $('num').style.opacity = mode === 'play' ? String(Math.max(0, Math.min(1, numT))) : '0'
   renderer.render(scene, camera)
   if (panel()) devPanel()
 }
@@ -376,7 +418,7 @@ function devPanel() {
 
 async function boot() {
   try { const q = await fetch('api/config', { signal: AbortSignal.timeout(4000) }); dev = q.ok && (await q.json()).dev === true } catch { /* сервер не ответил: режим выключен */ }
-  core.peek = dev; apply()
+  apply()
   const known = cleanNick(localStorage.getItem(NICK)); if (known) login(known); else { fit(save); core.load(save.level, save.cp); who() } // с этого компьютера уже играли: ник не спрашиваем
   requestAnimationFrame(frame)
 }
