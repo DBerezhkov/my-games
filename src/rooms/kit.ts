@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { easeIn, LevelDef, Scene, smooth, Theme, tween } from '../core/level'
 import { Body } from '../core/world'
 import type { Skin } from './skins'
+import { costume, furnish } from './worlds'
 import type { Twist } from './twists'
 
 export type Rect = [number, number, number, number]
@@ -33,6 +34,8 @@ export class Room {
   get tail() { return this.late }
   private cuts: Rect[] = []; private falls: { r: Rect; why: string }[] = []
   fm: string
+  /** мир комнаты, от него только вид */
+  get world() { return (this.s.L.def.theme.look as Skin | undefined)?.world.id }
   constructor(public s: Scene, public o: Opts, public n: number) { this.W = o.W ?? 2.5; this.L = o.L ?? 14; this.h = o.h ?? 6.4; this.fm = o.floor ?? s.L.def.theme.floor }
   get x() { return this.s.x } get y() { return this.s.y } get f() { return this.s.f } get t() { return this.s.t } get p() { return this.s.P }
   get mod() { return this.p.mod }
@@ -82,8 +85,13 @@ export class Room {
     if (tw?.[2] === 'L') { const over = this.z([r[0], r[1], r[2] - 0.3, r[3]], 0.2); this.late.push(tw[6]); const n = this.late.length; this.whys.push(why); this.second(tw[6], [-this.W, this.W, r[3] + 0.1, Math.min(this.L, r[3] + 2.3)], { when: () => over() && !this.p.ground, delay: 1.05 }); this.whys.pop(); this.late.length = n }
     this.hole(why, r); const b = this.s.body(); b.box(r[0], r[1], -0.25, 0, r[2], r[3], o.m ?? this.fm)
     const c = o.when || o.at ? this.wait(o) : () => this.s.on(b) || (!!this.p.ground && this.z(r, -0.1, 0.1)())
-    this.s.run(function* (this: Room) { yield c; this.sfx('clack', (r[0] + r[1]) / 2, (r[2] + r[3]) / 2, 0); yield o.delay ?? 0.1; b.solid = false; for (const [x, f, hide] of this.over) if (x > r[0] && x < r[1] && f > r[2] && f < r[3]) hide(); yield* tween(0.7, k => { b.y = -7 * k; b.pitch = k * 0.8 }, easeIn); b.visible = false }.bind(this))
+    this.s.run(function* (this: Room) { yield c; this.sfx('clack', (r[0] + r[1]) / 2, (r[2] + r[3]) / 2, 0); yield o.delay ?? 0.1; b.solid = false; for (const [x, f, hide] of this.over) if (x > r[0] && x < r[1] && f > r[2] && f < r[3]) hide(); if (this.world === 'sim') { yield* this.erase(b, r); return } yield* tween(0.7, k => { b.y = -7 * k; b.pitch = k * 0.8 }, easeIn); b.visible = false }.bind(this))
     return b
+  }
+  /** симуляция не роняет пол, его «удаляют»: рамка выделения, мигание, пустота */
+  private *erase(b: Body, r: Rect) {
+    const q = this.s.body(); for (const [x0, x1, f0, f1] of [[r[0], r[1], r[2], r[2] + 0.04], [r[0], r[1], r[3] - 0.04, r[3]], [r[0], r[0] + 0.04, r[2], r[3]], [r[1] - 0.04, r[1], r[2], r[3]]]) q.box(x0, x1, 0, 0.012, f0, f1, 'w:code', { ghost: true })
+    for (const v of [false, true, false, true, false]) { b.visible = v; yield 0.045 } this.sfx('click', (r[0] + r[1]) / 2, (r[2] + r[3]) / 2, 0)
   }
   belt(r: Rect, v: [number, number]) { this.cuts.push(r); this.s.box(r[0], r[1], -0.25, 0, r[2], r[3], 'rubber', { belt: v }) }
 
@@ -95,6 +103,8 @@ export class Room {
     const e = this.o.exit, f = a[2] + (b[2] - a[2]) * 0.1; if (e && e[2] === (s < 0 ? 'l' : 'r') && Math.abs(e[1] - f) < d / 2 + 0.8) return null // не заслонять выход
     return (a[0] - s * (W - Math.min(K, w * 0.6) + w / 2)) / (a[0] - b[0])
   }
+  /** одеть безымянную железку по миру: койка, утёнок, каменный шар. Удар остаётся тем же бруском */
+  private wear(q: Body, a: P3, b: P3, sz: P3, m = 'rust') { return !!this.world && ['rust', 'hazard', 'steel', 'metal'].includes(m) && costume(this.world, a[1] !== b[1] ? 'top' : a[0] !== b[0] ? 'side' : 'long', (n, g) => q.geo(n, g), sz, this.s.L.st.k) }
   // то, что бьёт
   shot(why: string, a: P3, b: P3, o: When & { sz?: P3; t?: number; m?: string; stay?: boolean; show?: boolean; back?: number; ease?: (k: number) => number; snd?: string; again?: boolean } = {}) {
     const tw = this.twin(), at = o.at
@@ -105,7 +115,7 @@ export class Room {
       const delay = kind === 'A' ? (f1 - f0 + 0.35) / 5 + 0.1 : 0.45; o = { ...o, delay }; this.second(text, back, { at, delay, m: o.m })
       if (kind === 'S') { const w = this.W * 2 - 1.1, c = x > 0 ? -0.55 : 0.55; a = [c, a[1], a[2]]; b = [c, b[1], b[2]]; o.sz = [w, 2, f1 - f0] }
     }
-    this.reg(why); const [w, h, d] = o.sz ?? [0.5, 0.5, 0.5], q = this.s.body(...a), c = this.wait(o, this.F(0, this.L)), k = q.box(-w / 2, w / 2, -h / 2, h / 2, -d / 2, d / 2, o.m ?? 'rust', { kill: why })
+    this.reg(why); const [w, h, d] = o.sz ?? [0.5, 0.5, 0.5], q = this.s.body(...a), c = this.wait(o, this.F(0, this.L)), k = q.box(-w / 2, w / 2, -h / 2, h / 2, -d / 2, d / 2, o.m ?? 'rust', { kill: why, hidden: this.wear(q, a, b, [w, h, d], o.m) })
     q.crusher = false; k.on = false; q.visible = !!o.show
     const go = (u: number) => { q.x = a[0] + (b[0] - a[0]) * u; q.y = a[1] + (b[1] - a[1]) * u; q.f = a[2] + (b[2] - a[2]) * u }
     const far = o.show ? null : this.rest(a, b, [w, h, d]); let from = 0
@@ -143,14 +153,16 @@ export class Room {
   }
   /** плита падает плашмя навстречу (dir = 1) или вдогонку (dir = -1) */
   slab(why: string, x: number, f: number, w: number, h: number, o: When & { dir?: number; m?: string; t?: number } = {}) {
-    this.reg(why); const b = this.s.body(x, 0, f), d = o.dir ?? 1; b.crusher = false; const c = b.box(-w / 2, w / 2, 0, h, -0.06, 0.06, o.m ?? 'doorwhite', { kill: why }); c.on = false; const hard = this.s.body(x, 0, f); hard.box(-w / 2, w / 2, 0, h, -0.06, 0.06, 'dark', { hidden: true })
+    this.reg(why); const b = this.s.body(x, 0, f), d = o.dir ?? 1; b.crusher = false; const c = b.box(-w / 2, w / 2, 0, h, -0.06, 0.06, o.m ?? 'w:door', { kill: why }); c.on = false; const hard = this.s.body(x, 0, f); hard.box(-w / 2, w / 2, 0, h, -0.06, 0.06, 'dark', { hidden: true })
     this.s.run(function* (this: Room) { yield this.wait(o); this.sfx('squeal', x, f, 2); yield o.delay ?? 0.2; hard.solid = false; c.on = true; yield* tween(o.t ?? 0.4, k => { b.pitch = d * Math.PI / 2 * k }, easeIn); this.sfx('boom', x, f - h / 2, 0); yield 0.05; c.on = false; b.y = -0.05; this.over.push([x, f - d * h / 2, () => { b.visible = false }]) }.bind(this))
     return b
   }
   launch(why: string, r: Rect, o: { vy?: number; m?: string; when?: Cond } = {}) {
     this.reg(why); if (o.m) this.paint(r, o.m); let on = false
-    for (let x = r[0] + 0.2; x < r[1]; x += 0.4) for (let f = r[2] + 0.2; f < r[3]; f += 0.4) { const g = new THREE.ConeGeometry(0.06, 0.35, 5); g.rotateX(Math.PI); g.translate(this.s.ox + x, this.h - 0.17, -(this.s.of + f)); this.s.L.st.geo('steel', g) }
-    this.s.tick(() => { const p = this.p; if (!on && p.ground && this.z(r, -0.1, 0.4)() && (!o.when || o.when())) { on = true; p.pos.y += 0.03; p.ground = null; p.vel.y = o.vy ?? 14; this.sfx('spring') } if (on && p.ground) on = false; if (on && this.y > this.h - 2) this.s.die(why) })
+    if (this.world === 'space') { // шлюз в потолке вместо шипов
+      this.s.box(r[0], r[1], this.h - 0.02, this.h, r[2], r[3], 'w:void', { ghost: true }); for (const q of [[r[0], r[1], r[2], r[2] + 0.1], [r[0], r[1], r[3] - 0.1, r[3]], [r[0], r[0] + 0.1, r[2], r[3]], [r[1] - 0.1, r[1], r[2], r[3]]]) this.s.box(q[0], q[1], this.h - 0.12, this.h, q[2], q[3], 'hazard', { ghost: true })
+    } else for (let x = r[0] + 0.2; x < r[1]; x += 0.4) for (let f = r[2] + 0.2; f < r[3]; f += 0.4) { const g = new THREE.ConeGeometry(0.06, 0.35, 5); g.rotateX(Math.PI); g.translate(this.s.ox + x, this.h - 0.17, -(this.s.of + f)); this.s.L.st.geo('steel', g) }
+    this.s.tick(() => { const p = this.p; if (!on && p.ground && this.z(r, -0.1, 0.4)() && (!o.when || o.when())) { on = true; p.pos.y += 0.03; p.ground = null; p.vel.y = o.vy ?? 14; this.sfx(this.world === 'space' ? 'whoosh' : 'spring') } if (on && p.ground) on = false; if (on && this.y > this.h - 2) this.s.die(why) })
   }
   fling(r: Rect, v: P3, o: { m?: string; when?: Cond } = {}) {
     if (o.m) this.paint(r, o.m); const p = this.p
@@ -208,7 +220,11 @@ export class Room {
     const D = 1.3, H = Math.min(3.05, this.h - 0.05), o = deep ? { y: -7, h: H + 7, floor: 'dark' } : { y, h: Math.min(H, this.h - y - 0.05) }
     if (side === 'f') this.s.room(x - 0.7, x + 0.7, f, f + D, o); if (side === 'b') this.s.room(x - 0.7, x + 0.7, f - D, f, o); if (side === 'l') this.s.room(x - D, x, f - 0.7, f + 0.7, o); if (side === 'r') this.s.room(x, x + D, f - 0.7, f + 0.7, o)
     const c: Rect = side === 'f' ? [x - 0.7, x + 0.7, f, f + D] : side === 'b' ? [x - 0.7, x + 0.7, f - D, f] : side === 'l' ? [x - D, x, f - 0.7, f + 0.7] : [x, x + D, f - 0.7, f + 0.7]
-    const g = 0.05, m = 'doorwhite'
+    // фирменная жёлтая дверь: одинаковая у настоящего и у ложного выхода, створка приоткрыта внутрь, за ней тёплый свет. Створка не мешает пройти
+    const g = 0.05, m = 'w:door', T = 1.05, X = Math.cos(T) * 0.5, F = Math.sin(T) * 0.5, leaf = (cx: number, cf: number, yaw: number) => { this.s.box(cx - 0.5, cx + 0.5, y + 0.02, y + 2.4, cf - 0.02, cf + 0.02, m, { ghost: true, yaw }) }, lit = (x0: number, x1: number, f0: number, f1: number) => this.s.box(x0, x1, y + 0.02, y + 2.5, f0, f1, 'w:warm', { ghost: true })
+    if (side === 'f') { leaf(x - 0.66 + X, f + 0.04 + F, T); lit(x - 0.7, x + 0.7, f + D - 0.02, f + D) } if (side === 'b') { leaf(x - 0.66 + X, f - 0.04 - F, -T); lit(x - 0.7, x + 0.7, f - D, f - D + 0.02) }
+    if (side === 'l') { leaf(x - 0.04 - F, f + 0.66 - X, T - Math.PI / 2 + Math.PI); lit(x - D, x - D + 0.02, f - 0.7, f + 0.7) } if (side === 'r') { leaf(x + 0.04 + F, f + 0.66 - X, Math.PI / 2 - T + Math.PI); lit(x + D - 0.02, x + D, f - 0.7, f + 0.7) }
+    if (side === 'f' || side === 'b') this.s.box(x - 0.78, x + 0.78, y + 2.5, y + 2.6, f - (side === 'f' ? g : 0), f + (side === 'f' ? 0 : g), m, { ghost: true }); else this.s.box(x - (side === 'r' ? g : 0), x + (side === 'r' ? 0 : g), y + 2.5, y + 2.6, f - 0.78, f + 0.78, m, { ghost: true })
     if (side === 'f' || side === 'b') { const q = side === 'f' ? -g : 0; for (const k of [-0.78, 0.7]) this.s.box(x + k, x + k + 0.08, y, y + 2.5, f + q, f + q + g, m, { ghost: true }) } else { const q = side === 'r' ? -g : 0; for (const k of [-0.78, 0.7]) this.s.box(x + q, x + q + g, y, y + 2.5, f + k, f + k + 0.08, m, { ghost: true }) }
     return c
   }
@@ -218,16 +234,17 @@ export class Room {
   finish(): [number, number, number, number, number] {
     const { s, W, L, h } = this, y0 = -7
     s.room(-W, W, 0, L, { y: y0, h: h - y0, floor: 'dark' })
-    const st = this.o.start ?? [0, 0]; s.room(st[0] - 0.9, st[0] + 0.9, -2, 0, { h: 2.7, wall: 'brass', floor: 'rubber' })
+    const st = this.o.start ?? [0, 0]; s.room(st[0] - 0.9, st[0] + 0.9, -2, 0, { h: 2.7, floor: 'rubber' })
     let rs: Rect[] = [[-W, W, 0, L]]; for (const c of this.cuts) rs = rs.flatMap(a => sub(a, c)); for (const r of rs) s.box(r[0], r[1], -0.25, 0, r[2], r[3], this.fm)
     const e = this.o.exit ?? [0, L, 'f', 0], c = this.door(e[0], e[1], e[2] ?? 'f', e[3] ?? 0)
     if (!this.o.noSign) { const sd = e[2] ?? 'f', y = Math.min(h - 0.3, (e[3] ?? 0) + 3.4); s.exitSign(e[0] + (sd === 'l' ? 0.04 : sd === 'r' ? -0.04 : 0), y, e[1] + (sd === 'f' ? -0.06 : sd === 'b' ? 0.06 : 0), this.n % 2 === 0, sd === 'f' ? 'b' : sd === 'b' ? 'f' : sd === 'l' ? 'r' : 'l') }
     const skin = s.L.def.theme.look as Skin | undefined; let i5 = 0
-    for (let f = 2; f < L; f += 5) { const [c, q] = skin?.lamp(i5++) ?? [0xffe8c8, 13]; s.lamp(this.n % 2 ? 0.0 : 0.8, h - 0.12, f, c, q, 13) }
-    if (skin?.st === 'comic' || skin?.st === 'neon') { // кромка под потолком; внизу её нет, чтобы не выдать тайные ходы
-      const m = skin.st === 'neon' ? 'neon:pink' : 'comic:black', q = 0.04
+    for (let f = 2; f < L; f += 5) { const [c, q] = skin?.lamp(i5++) ?? [0xffe8c8, 13]; const l = s.lamp(this.n % 2 ? 0.0 : 0.8, h - 0.12, f, c, q, 13), i = i5; if (this.world === 'ward') s.tick(() => { const u = this.t * 1.7 + i * 2.3 + this.n; l.on = u % 5 < 0.5 && Math.floor(u * 14) % 2 ? 0.25 : 1 }) }
+    if (this.world) furnish(this, this.world)
+    if (skin?.world.id === 'neon') { // кромка под потолком; внизу её нет, чтобы не выдать тайные ходы
+      const m = 'neon:pink', q = 0.04
       for (const x of [-W, W - 0.08]) s.box(x, x + 0.08, h - q, h, 0, L, m, { ghost: true }); for (const f of [0, L - 0.08]) s.box(-W, W, h - q, h, f, f + 0.08, m, { ghost: true })
-      if (skin.st === 'neon') for (const x of [-W, W]) s.L.st.geo('neon:gp', new THREE.PlaneGeometry(2.4, L).rotateX(-Math.PI / 2).translate(s.ox + x, s.oy + h - 0.006, -(s.of + L / 2)))
+      for (const x of [-W, W]) s.L.st.geo('neon:gp', new THREE.PlaneGeometry(2.4, L).rotateX(-Math.PI / 2).translate(s.ox + x, s.oy + h - 0.006, -(s.of + L / 2)))
     }
     s.sign(String(this.n), W - 0.02, 1.9, 0.8, 0.7, 0.4, 'l')
     s.tick(() => { if (this.y > -2.2) return; const hit = (e: number) => this.falls.find(z => this.x > z.r[0] - e && this.x < z.r[1] + e && this.f > z.r[2] - e && this.f < z.r[3] + e), q = hit(0) ?? hit(0.4); s.die(q?.why ?? 'Просто мимо пола.') })

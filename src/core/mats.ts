@@ -43,6 +43,7 @@ export const T: Record<string, [string, Kind]> = {
   carpet: ['#8c2329', 'cloth'], brass: ['#b08a3c', 'plain'], yellow: ['#d8a820', 'plain'], hazard: ['#d8a820', 'stripe'],
   red: ['#b3261e', 'plain'], blue: ['#3c5f8c', 'plain'], teal: ['#2f5e63', 'plate'], black: ['#131414', 'plain'], rubber: ['#24282a', 'rib'],
   paper: ['#e8e2cf', 'plain'], cream: ['#efe4c6', 'plain'], asphalt: ['#45464a', 'plain'], grass: ['#5d8a3a', 'cloth'], burnt: ['#8a4a22', 'plain'],
+  /** стена и пол мира, обычные предметы этими именами не пользуются */ wfloor: ['#a9a59a', 'tile'], wwall: ['#97928a', 'plain'],
   foam: ['#4f8f3f', 'cloth'], cabinet: ['#7d8a94', 'rib'], linen: ['#e6e6e2', 'cloth'], crate: ['#8a6a44', 'crate'], doorwhite: ['#dcdcd4', 'plain'],
 }
 const B: Record<string, () => THREE.Material> = {

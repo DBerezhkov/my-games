@@ -2,6 +2,7 @@ import { easeIn, LevelDef, smooth, tween } from '../core/level'
 import type { Body } from '../core/world'
 import { room, RoomDef, toLevel } from './kit'
 import { ROOMS } from './index'
+import { costume } from './worlds'
 /** Пробные сцены: лежат отдельно от двухсот комнат, в зачёт не идут, открываются из настроек в режиме разработчика */
 const box = room('Коробка', { L: 12, W: 3 }, r => {
   // стены складываются внутрь по нижнему сгибу; в левом клапане окошко, оно накроет ровно след на полу
@@ -66,6 +67,10 @@ const again = room('Продолжить', { L: 12 }, r => {
   const why = 'Кнопка была нарисована.', a: [number, number, number, number] = [-2.5, 0.5, 4, 6.2]; r.drop(why, a, { m: 'yellow' }); r.scar(why, a); r.pad([0.5, 2.5, 4, 6.2], 'steel')
   r.sign('ПРОДОЛЖИТЬ', -1, 0.02, 3.4, 2, 0.5, 'up'); r.sign('НАСТРОЙКИ', 1.5, 0.02, 3.4, 1.5, 0.4, 'up'); r.sign('ГЛАВНОЕ МЕНЮ', 0, 2.6, 11.9, 2.4, 0.5)
 }, [['g -1 3;g -1 8', 'g 1.5 3;g 1.5 7']])
+const show = room('Витрина', { L: 14, W: 4 }, r => {
+  // облик ловушек по мирам вблизи, стоят неподвижно и не бьют
+  ([['ward', 'side', [1.2, 1.9, 1.7], -2.4, 5, 0], ['toy', 'top', [2.4, 2, 1.8], 0.9, 6.4, 0], ['temple', 'long', [1.5, 2.96, 1.5], -2, 10, 0]] as const).forEach(([id, kind, sz, x, f]) => { const b = r.s.body(x, sz[1] / 2, f); b.yaw = 0; costume(id, kind, (m, g) => b.geo(m, g), [...sz], r.s.L.st.k) })
+}, [['', 'g 3 4;g 3 12;g 0 13']])
 const make = (d: RoomDef, n: number, like: number) => toLevel(d, n, ROOMS[like].theme)
-export const LAB: LevelDef[] = [make(box, 1, 45), flip(), make(mama, 3, 19), make(again, 4, 0)]
-export const LAB_DEFS = [box, null, mama, again]
+export const LAB: LevelDef[] = [make(box, 1, 45), flip(), make(mama, 3, 19), make(again, 4, 0), make(show, 5, 0)]
+export const LAB_DEFS = [box, null, mama, again, show]

@@ -3,7 +3,7 @@ import { Core } from '../src/core/core'
 import { ROOM_DEFS, ROOMS } from '../src/rooms'
 import { Bot } from './bot'
 const [part, of] = (process.env.PART ?? '0/1').split('/').map(Number)
-const start = (n: number) => { const b = new Bot('01.1'), seen = new Set<string>(), dead: string[] = [], pass: boolean[] = []; b.core = new Core(ROOMS); b.core.god = true; b.core.onDeath = w => dead.push(w); b.core.onSpared = w => seen.add(w); b.core.onPass = () => pass.push(b.core.cheat); b.core.load(n); b.inp.yaw = 0; return { b, seen, dead, pass } }
+const start = (n: number) => { const b = new Bot('01.1'), seen = new Set<string>(), dead: string[] = [], pass: boolean[] = []; b.core = new Core(ROOMS); b.core.save.open = 200; b.core.god = true; b.core.onDeath = w => dead.push(w); b.core.onSpared = w => seen.add(w); b.core.onPass = () => pass.push(b.core.cheat); b.core.load(n); b.inp.yaw = 0; return { b, seen, dead, pass } }
 it('бессмертие: стоящего ничто не двигает, не роняет и не убивает, ловушки при этом срабатывают', () => {
   const bad: string[] = []; let sprung = 0
   ROOM_DEFS.forEach((d, i) => {

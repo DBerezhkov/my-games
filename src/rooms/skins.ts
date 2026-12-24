@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import type { Theme } from '../core/level'
 import type { Body, BoxOpts } from '../core/world'
+import { paper, type WorldId, worldOf, WORLDS } from './worlds'
 import { addMats, boxGeo, canvas, Kind, setMaker, T } from '../core/mats'
 
 /** Стили графики: любой материал игры в четырёх вариантах, обработка краёв и свет комнаты. */
@@ -43,33 +44,20 @@ export const lit: THREE.MeshStandardMaterial[] = []
 /** физический материал, отражает общую заготовленную обстановку */
 export const pbr = (o: THREE.MeshStandardMaterialParameters) => { const m = new THREE.MeshStandardMaterial({ envMapIntensity: 0.35, ...o }); lit.push(m); return m }
 export const real = (c: Draw, h: Draw, k: number, rough: Draw, metalness = 0, env = 0.35) => pbr({ map: image(c), normalMap: relief(h, k), roughnessMap: image(rough, false), roughness: 1, metalness, envMapIntensity: env })
-let ramp: THREE.DataTexture | null = null
-export const toon = (c: string, d?: Draw) => {
-  if (!ramp) { ramp = new THREE.DataTexture(new Uint8Array([70, 165, 255]), 3, 1, THREE.RedFormat); ramp.minFilter = ramp.magFilter = THREE.NearestFilter; ramp.needsUpdate = true }
-  return new THREE.MeshToonMaterial({ gradientMap: ramp, ...(d ? { map: image(all(fill(c), d)) } : { color: c }) })
-}
-/** типографские точки, крупнее книзу */
-export const dots = (c: string): Draw => g => { g.fillStyle = c; for (let r = 0; r < 32; r++) for (let i = 0; i < 32; i++) { const y = r * 16 + 8, q = 7 * Math.max(0, y / N - 0.35); if (q > 0) { g.beginPath(); g.arc(i * 16 + (r % 2) * 8, y, q, 0, 7); g.fill() } } }
 export const toy = (color: number) => pbr({ color, roughness: 0.42, envMapIntensity: 0.45 })
 export const flat = (color: number) => new THREE.MeshBasicMaterial({ color, fog: false })
 export const glow = (color: string) => new THREE.MeshBasicMaterial({ map: canvas(64, 4, g => { const q = g.createLinearGradient(0, 0, 64, 0); for (let i = 0; i <= 8; i++) { const v = Math.pow(1 - Math.abs(i / 4 - 1), 2); q.addColorStop(i / 8, `rgba(255,255,255,${v})`) } g.fillStyle = '#000'; g.fillRect(0, 0, 64, 4); g.fillStyle = q; g.fillRect(0, 0, 64, 4) }), color, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })
 
 
 addMats({
-  'comic:black': () => flat(0x1a1420), 'comic:ink': () => new THREE.MeshBasicMaterial({ color: 0x1a1420, side: THREE.BackSide }),
   'neon:trim': () => flat(0x18d8ff), 'neon:pink': () => flat(0xff3fc8), 'neon:gc': () => glow('#18a8e0'), 'neon:gp': () => glow('#e02aa8'),
 })
 
-export type Style = 'real' | 'comic' | 'toy' | 'neon'
-/** Какая комната в каком стиле: r реализм, c комикс, t игрушка, n неон, s стандартный. Подобрано по смыслу комнаты. */
-const MAP = 'rcrsctrnsr' + 'crtcnrtscn' + 'crnnstrctn' + 'nrcctrcstr' + 'rtcstcrtsn' + 'strcsctrns' + 'nrtcnrstrc' + 'tncstrscnt' + 'crsntcrtsc' + 'rnsrntscnr'
-  + 'nsrntrcntr' + 'crtrscnrtc' + 'snctrcntcs' + 'ntscrtnrsc' + 'tcnrtcsntr' + 'cnsrtcnrtc' + 'nrsctnrctn' + 'srcntcrsnc' + 'tnrcsntrcn' + 'rtcnsrntcr'
-export const styleOf = (n: number): Style | null => ({ r: 'real', c: 'comic', t: 'toy', n: 'neon', s: null } as const)[MAP[n - 1] as 'r']
+/** чем нарисованы предметы; сам вид комнаты задаёт мир, см. worlds.ts */
+export type Style = 'real' | 'toy' | 'neon'
 
 // стена, пол, потолок
-const PAL: Record<Style, string[][]> = {
-  real: [['', '', '']],
-  comic: [['#3fa7d6', '#e9cfa0', '#e8f1f2'], ['#f28482', '#9cc3e0', '#fff1e0'], ['#6cc28a', '#d9b8a0', '#eef7ee'], ['#a78bdb', '#a9d8c4', '#f3ecff']],
+const PAL: Record<'toy' | 'neon', string[][]> = {
   toy: [['#8fd0c4', '#ecd2ac', '#fff6e6'], ['#f6b8a8', '#c9dba8', '#fff6e6'], ['#b9a8e6', '#f0cfb4', '#fffaf0'], ['#9cc4ec', '#e6c8d6', '#fffaf0']],
   neon: [['#0d5a78', '#5a1c78', '#0a0b16'], ['#6b1c5c', '#0d5a78', '#0a0b16'], ['#146b4a', '#3a2a8c', '#0a0b16']],
 }
@@ -91,10 +79,6 @@ function make(st: Style, name: string, role: string, col: string): THREE.Materia
     return real(all(fill(c), dark, grain, blobs(36, 30, 140, '50,42,30', 0.13), blobs(20, 20, 90, '255,250,235', 0.09), specks(cloth ? 14000 : 6000, 0.13), seam(5, 'rgba(20,16,10,.65)')),
       all(fill('#a0a0a0'), grain, blobs(kind === 'plain' ? 70 : 24, 6, 40, '70,70,70', 0.16), specks(cloth ? 20000 : 7000, 0.2), seam(7, '#202020')), kind === 'tile' ? 2.6 : 2, all(fill(gloss), blobs(24, 20, 100, '210,210,210', 0.3)), m ? 0.7 : 0, m ? 1 : kind === 'tile' ? 0.7 : 0.35)
   }
-  if (st === 'comic') {
-    const q = role ? c : hsl(c, h => { if (h.s > 0.12) { h.s = Math.max(h.s * 1.4, 0.6); h.l = Math.max(h.l * 1.15, 0.42) } else h.l = h.l > 0.3 ? h.l * 1.2 : h.l })
-    return toon(q, all(role === 'wall' ? g => { g.fillStyle = hsl(q, h => { h.l *= 0.82 }); for (let r = 0; r < 32; r++) for (let i = 0; i < 32; i++) { g.beginPath(); g.arc(i * 16 + (r % 2) * 8, r * 16 + 8, 3.4, 0, 7); g.fill() } } : none, kind === 'stripe' ? stripes('#1a1420') : lines(kind, role ? 4 : 6, role ? hsl(q, h => { h.l *= 0.55 }) : '#1a1420')))
-  }
   if (st === 'toy') {
     if (role === 'wall' || role === 'floor') { // мягкие плиты метр на метр, рисунок общий у стены и её подделки
       const two = role === 'wall' ? hsl(c, h => { h.h = (h.h + 0.04) % 1; h.l = Math.min(0.9, h.l * 1.08) }) : c
@@ -108,17 +92,18 @@ function make(st: Style, name: string, role: string, col: string): THREE.Materia
   const k = new THREE.Color(c)
   return pbr({ color: k.clone().multiplyScalar(0.55), roughness: 0.35, metalness: METAL.has(name) ? 0.7 : 0.2, envMapIntensity: 0.6, emissive: kind === 'stripe' ? 0xffffff : k.clone().multiplyScalar(0.3), ...(kind === 'stripe' ? { emissiveMap: image(all(fill('#7a5200'), stripes('#000'))) } : {}) })
 }
-setMaker(key => { const [st, name, role, col] = key.split('/'); const m = make(st as Style, name, role, col); m.userData.ceil = role === 'ceil'; return m })
+/** стена, пол и потолок игрушечного и неонового мира */
+export const surface = (st: 'toy' | 'neon', role: 'wall' | 'floor' | 'ceil', v: number) => { const p = PAL[st]; return make(st, '', role, p[v % p.length][role === 'wall' ? 0 : role === 'floor' ? 1 : 2]) }
+setMaker(key => { const [st, name, role, col] = key.split('/'); if (st === 'w') { const m = paper(name as WorldId, role as 'wall', +col); m.userData.ceil = role === 'ceil'; return m } const m = make(st as Style, name, role, col); m.userData.ceil = role === 'ceil'; return m })
 
 export class Skin {
-  private pal: string[]
-  constructor(public st: Style, public n: number, private t: Theme, private ceil: string) { const p = PAL[st]; this.pal = p[Math.floor(n * 0.37) % p.length] }
-  /** имя материала в этом стиле; стекло, лампы, лава и вывески остаются как есть */
+  world: ReturnType<typeof worldOf>; st: Style
+  constructor(public n: number, private t: Theme) { this.world = worldOf(n); this.st = this.world.st }
+  /** имя материала в этом мире; стекло, лампы, лава, дверь и вывески остаются как есть */
   name(m: string) {
-    if (m === 'ceil') return `${this.st}/${this.ceil}/ceil/${this.pal[2]}`
-    if (!T[m]) return m
-    const role = m === this.t.floor ? 'floor' : m === this.t.wall ? 'wall' : ''
-    return `${this.st}/${m}/${role}/${role ? this.pal[role === 'floor' ? 1 : 0] : ''}`
+    const role = m === 'ceil' ? 'ceil' : m === this.t.floor ? 'floor' : m === this.t.wall ? 'wall' : ''
+    if (role) { const id = this.world.id, n = this.n; return `w/${id === 'ruin' ? WORLDS[(n * 4 + (role === 'wall' ? 0 : role === 'floor' ? 3 : 6)) % 9].id : id}/${role}/${Math.floor((n - 1) / 5) % 4}` }
+    return T[m] ? `${this.st}/${m}//` : m
   }
   /** предмет, которому положена отделка краёв. Пол, стены, краска и всё, что лежит вровень с полом, её не получают: иначе она выдаст ловушку */
   private prop(m: string, c: THREE.Vector3, h: THREE.Vector3, o: BoxOpts) { return !!T[m] && m !== this.t.floor && m !== this.t.wall && Math.min(h.x, h.y, h.z) > 0.024 && (!!o.pitch || !!o.roll || Math.abs(c.y + h.y) > 0.02) }
@@ -127,7 +112,6 @@ export class Skin {
     if (this.st === 'real' || !this.prop(m, c, h, o)) return null
     const k = b.k, put = (g: THREE.BufferGeometry) => g.applyQuaternion(q).translate(c.x, c.y, c.z)
     if (this.st === 'toy') return put(new RoundedBoxGeometry(h.x * 2 * k, h.y * 2, h.z * 2 * k, 2, Math.min(0.07 * k, Math.min(h.x * k, h.y, h.z * k) * 0.9)).scale(1 / k, 1, 1 / k))
-    if (this.st === 'comic') { b.geo('comic:ink', put(boxGeo(h.x * 2 + 0.05 / k, h.y * 2 + 0.05, h.z * 2 + 0.05 / k, 2))); return null }
     const y = 0.03, e = y / k
     for (const i of [-1, 1]) for (const j of [-1, 1]) {
       b.geo('neon:trim', put(boxGeo(h.x * 2, y, e, 2).translate(0, i * h.y, j * h.z)))
@@ -137,6 +121,6 @@ export class Skin {
     return null
   }
   /** лампы под потолком: цвет и сила */
-  lamp(i: number): [number, number] { return ({ real: [0xffd9a8, 9], comic: [0xfff6ea, 3.6], toy: [0xfff1dc, 3.6], neon: [i % 2 ? 0x38c8ff : 0x9a7cff, 9] } as Record<Style, [number, number]>)[this.st] }
-  get sun(): [number, number] { return ({ real: [0xffe2bc, 1.6], comic: [0xffffff, 1.4], toy: [0xfff4e4, 1.4], neon: [0x8f9cff, 0.7] } as Record<Style, [number, number]>)[this.st] }
+  lamp(i: number) { const l = this.world.lamp; return l[i % l.length] }
+  get sun() { return this.world.sun }
 }

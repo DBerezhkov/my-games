@@ -49,7 +49,7 @@ let shades: { b: Level['bodies'][0]; m: THREE.Mesh[] }[] = [], roof = 0
 function sunny(l: Level) {
   const k = l.def.theme.look as Skin | undefined; sun.visible = !!k; shades = []; if (!k) return
   dress(l.root, renderer); const [c, i] = k.sun, K = l.st.k, x0 = K * Math.min(...l.rooms.map(r => r.x0)), x1 = K * Math.max(...l.rooms.map(r => r.x1)), f0 = K * Math.min(...l.rooms.map(r => r.f0)), f1 = K * Math.max(...l.rooms.map(r => r.f1))
-  sun.color.set(c); sun.intensity = i; sun.target.position.set((x0 + x1) / 2, 0, -(f0 + f1) / 2); sun.position.copy(sun.target.position).add(new THREE.Vector3(-3, 20, 6)); sun.shadow.radius = k.st === 'comic' ? 1 : 3
+  sun.color.set(c); sun.intensity = i; sun.target.position.set((x0 + x1) / 2, 0, -(f0 + f1) / 2); sun.position.copy(sun.target.position).add(new THREE.Vector3(-3, 20, 6)); sun.shadow.radius = 3
   const q = sun.shadow.camera; q.right = (x1 - x0) / 2 + 1.5; q.left = -q.right; q.top = (f1 - f0) / 2 + 2; q.bottom = -q.top; q.near = 1; q.far = 45; q.updateProjectionMatrix()
   roof = Math.max(...l.rooms.map(r => Math.max(r.y0, r.y1) + r.h)); shades = l.bodies.filter(b => b !== l.st && b.cols.length).map(b => ({ b, m: b.group.children.filter(o => o.castShadow) as THREE.Mesh[] })).filter(q => q.m.length)
 }
@@ -335,7 +335,7 @@ function settings(back: () => void) {
   }
   const flag = (t: string, k: 'calm' | 'toggle' | 'full' | 'talk' | 'subs' | 'tips' | 'journal') => { const l = document.createElement('label'), i = document.createElement('input'); i.type = 'checkbox'; i.checked = cfg[k]; i.onchange = () => { cfg[k] = i.checked; duck = false; write(CFG, cfg) }; l.append(t, i); g.append(l) }
   row('Чувствительность мыши', 'sens', 0.2, 3, 0.05, v => v.toFixed(2)); row('Поле зрения', 'fov', 55, 100, 1, v => String(v)); row('Громкость', 'vol', 0, 1, 0.05, v => Math.round(v * 100) + '%'); row('Музыка', 'music', 0, 1, 0.05, v => v ? Math.round(v * 100) + '%' : 'нет'); row('Громкость ведущего', 'voice', 0, 1, 0.05, v => v ? Math.round(v * 100) + '%' : 'нет'); row('Чёткость картинки', 'scale', 0.5, 1.5, 0.1, v => v.toFixed(1))
-  flag('Ведущий', 'talk'); flag('Субтитры ведущего', 'subs'); flag('Намёк сразу при входе', 'tips'); flag('Меньше тряски', 'calm'); flag('Присед переключением', 'toggle'); flag('Во весь экран', 'full'); flag('Журнал для теста (только в этом браузере)', 'journal')
+  flag('Ведущий', 'talk'); flag('Субтитры ведущего', 'subs'); flag('Намёк сразу при входе', 'tips'); flag('Меньше тряски', 'calm'); flag('Присед переключением', 'toggle'); flag('Во весь экран', 'full'); flag('Журнал для теста', 'journal')
   show('Настройки', 'Сохраняются сразу', [['Назад', back], ...(isRooms() ? godItem(() => settings(back)) : []), ...(dev && back === mainMenu ? [['Сцены для проверки', labs, 'пробные трюки'] as Item] : []), ...(journal.notes.length ? [['Скачать журнал', () => journal.save(), `записей: ${journal.notes.length}`], ['Очистить журнал', () => { journal.clear(); settings(back) }]] as Item[] : []), ...(isRooms() || isDay() ? [] : [['Стереть прогресс', () => erase(() => settings(back))] as Item])], g)
 }
 function credits() {
