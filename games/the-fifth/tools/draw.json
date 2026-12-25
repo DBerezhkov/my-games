@@ -1,0 +1,30 @@
+{
+ "style": "Seamless tileable texture: left edge continues into right edge, top into bottom. Flat orthographic front view, no perspective, no frame, no border, no objects, no text, no letters. Even diffuse lighting, no cast light, no vignette, no big unique marks that would reveal repetition. Slightly stylised hand-painted realism, clear readable shapes, muted damp November palette, medium brightness (not too dark, it will be darkened by game lighting).",
+ "items": {
+  "planks": "interior wooden floor of eight wide old planks running strictly horizontally, faded brown (#776658), worn, nail heads, narrow dark gaps",
+  "boards": "exterior horizontal clapboard siding of an old summer camp cabin, peeling muted dark green paint over grey wood, eight boards",
+  "boards2": "exterior horizontal clapboard siding, washed out pale blue-grey paint peeling, damp stains, eight boards",
+  "plaster": "interior wall, old cream plaster with subtle damp stains and hairline cracks",
+  "concrete": "old smooth concrete floor, fine cracks, damp darker patches, grey",
+  "shingle": "roof of wet slate shingles in neat overlapping horizontal rows, blue-grey (#34454D), some moss",
+  "rooftin": "corrugated metal roof sheet, ribs running strictly vertically, faded grey-green with rust streaks",
+  "needles": "forest floor seen from above, fallen brown pine needles, moss, tiny twigs, small wet leaves, dark green-brown",
+  "gravel": "wet gravel road from above, small rounded grey-brown stones packed in sand",
+  "mud": "trodden damp forest path from above, dark brown earth, few pine needles and pebbles",
+  "bark": "pine tree bark, vertical plates, grey-brown",
+  "spruce": "OBJECT: one single flat spruce branch bough seen from above, main twig running from bottom centre to top centre with many side twigs densely covered with short dark green needles, triangular fan shape, filling the whole square, on a pure flat magenta #FF00FF background, no shadow, no text",
+  "rust": "heavily rusted painted iron, orange-brown flakes, dark pits",
+  "paintmetal": "neutral light grey painted metal, small scratches and chips, slight grime, very even",
+  "cloth": "neutral light grey thick cotton work jacket fabric, fine twill weave, soft wrinkles, very even",
+  "knit": "neutral light grey chunky knitted wool, vertical rows of stitches",
+  "leather": "worn brown leather, fine grain, small scuffs",
+  "skin": "OBJECT: seamless tile of plain human skin with very subtle pores and soft slight redness variation, light warm tone, extremely even, no features, fills the image",
+  "hair": "neutral light grey hair strands running strictly vertically, dense straight locks",
+  "pale": "wet pale grey-white dead skin with bluish veins, thin wrinkles and slight glossy dampness, sickly",
+  "pierwood": "old grey pier planks running strictly horizontally, six boards, weathered, wet, cracks, moss in the gaps",
+  "evac": "OBJECT: hand drawn evacuation plan of a small lakeside camp on water-swollen yellowed paper: little house plan rectangles, dashed paths, a lake edge with a pier on the right, tree symbols, a red arrow line, water stains and wrinkles, absolutely no letters or numbers, filling the whole square image, flat front view",
+  "notice": "OBJECT: old cork notice board filling the entire square image, pinned damp paper sheets, faded photographs of a lake, children's drawings, one blank torn sheet, a red ribbon, illegible scribbles only, no readable letters, flat front view",
+  "notches": "OBJECT: wide 2:1 image, dark wet old wood plank with five deep fresh knife notches carved in it: four long parallel vertical cuts side by side and a fifth diagonal cut crossing all four (tally mark of five), pale raw wood inside the cuts, water drops, centred, dramatic soft side light, no letters",
+  "wood": "smooth old unpainted timber surface without any gaps or board edges, grain running strictly vertically, faded brown (#776658), few knots, fine cracks"
+ }
+}

@@ -1,0 +1,149 @@
+{
+ "planks": {
+  "map": "tex/planks.webp",
+  "rough": 0.75
+ },
+ "boards": {
+  "map": "tex/boards.webp",
+  "rough": 0.85
+ },
+ "boards2": {
+  "map": "tex/boards2.webp",
+  "rough": 0.85
+ },
+ "plaster": {
+  "map": "tex/plaster.webp",
+  "rough": 0.95
+ },
+ "concrete": {
+  "map": "tex/concrete.webp",
+  "rough": 0.8
+ },
+ "shingle": {
+  "map": "tex/shingle.webp",
+  "rough": 0.55
+ },
+ "rooftin": {
+  "map": "tex/rooftin.webp",
+  "rough": 0.5
+ },
+ "needles": {
+  "map": "tex/needles.webp",
+  "rough": 0.95
+ },
+ "gravel": {
+  "map": "tex/gravel.webp",
+  "rough": 0.8
+ },
+ "mud": {
+  "map": "tex/mud.webp",
+  "rough": 0.7
+ },
+ "bark": {
+  "map": "tex/bark.webp",
+  "rough": 0.95
+ },
+ "rust": {
+  "map": "tex/rust.webp",
+  "rough": 0.8
+ },
+ "paintmetal": {
+  "map": "tex/paintmetal.webp",
+  "rough": 0.45
+ },
+ "cloth": {
+  "map": "tex/cloth.webp",
+  "rough": 0.95
+ },
+ "knit": {
+  "map": "tex/knit.webp",
+  "rough": 1
+ },
+ "leather": {
+  "map": "tex/leather.webp",
+  "rough": 0.65
+ },
+ "skin": {
+  "map": "tex/skin.webp",
+  "rough": 0.75
+ },
+ "hair": {
+  "map": "tex/hair.webp",
+  "rough": 0.85
+ },
+ "pale": {
+  "map": "tex/pale.webp",
+  "rough": 0.6
+ },
+ "pierwood": {
+  "map": "tex/pierwood.webp",
+  "rough": 0.6
+ },
+ "wood": {
+  "map": "tex/wood.webp",
+  "rough": 0.85
+ },
+ "evac": {
+  "map": "tex/evac.webp",
+  "rough": 0.7
+ },
+ "notice": {
+  "map": "tex/notice.webp",
+  "rough": 0.9
+ },
+ "notches": {
+  "map": "tex/notches.webp",
+  "rough": 0.6
+ },
+ "spruce": {
+  "map": "tex/spruce.webp",
+  "rough": 0.9,
+  "alphaTest": 0.4,
+  "double": true
+ },
+ "iron": {
+  "map": "tex/paintmetal.webp",
+  "color": "#8a8c90",
+  "rough": 0.4,
+  "metal": 0.4
+ },
+ "chrome": {
+  "color": "#c8ccd0",
+  "rough": 0.2,
+  "metal": 0.7
+ },
+ "flat": {
+  "rough": 0.9
+ },
+ "gloss": {
+  "rough": 0.3
+ },
+ "glass": {
+  "color": "#5a7480",
+  "rough": 0.08,
+  "opacity": 0.45
+ },
+ "dark": {
+  "color": "#0c1418",
+  "rough": 0.1
+ },
+ "glow": {
+  "color": "#ffffff",
+  "emissive": "#ffbc72",
+  "rough": 0.5
+ },
+ "red": {
+  "color": "#d04c3c",
+  "emissive": "#d04c3c",
+  "rough": 0.4
+ },
+ "dial": {
+  "color": "#e8dcb8",
+  "emissive": "#6a5a34",
+  "rough": 0.4
+ },
+ "grass": {
+  "rough": 0.95,
+  "double": true
+ }
+}

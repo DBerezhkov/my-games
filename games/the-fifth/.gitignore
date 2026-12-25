@@ -2,3 +2,5 @@ node_modules
 apps/client/dist
 .env
 tmp
+docs/shots/*.png
+__pycache__

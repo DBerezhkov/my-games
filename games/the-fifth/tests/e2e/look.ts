@@ -1,0 +1,7 @@
+import { open, player, shot, snap, until } from './lib'
+const url = process.env.URL ?? 'http://127.0.0.1:2567/', b = await open(), p = await player(b, url, 'Дима', { quality: process.env.Q ?? 'high', w: 1366, h: 768 })
+try {
+  await p.page.waitForSelector('.menu', { timeout: 30000 }); await p.page.waitForTimeout(1800); await shot(p, 'menu'); console.log(await p.page.evaluate(() => [window.fifth!.stats(), (() => { const g = document.createElement('canvas').getContext('webgl2')!, e = g.getExtension('WEBGL_debug_renderer_info'); return e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : '' })()]))
+  await p.page.getByRole('button', { name: 'Создать комнату' }).click(); await p.page.waitForSelector('.lobby'); await p.page.waitForTimeout(1500); await shot(p, 'lobby'); await p.page.click('#leave')
+  await p.page.getByRole('button', { name: 'Тренировка' }).click(); await until(() => snap(p), 'снимок'); await p.page.waitForTimeout(2500); await shot(p, 'train-street'); await p.page.mouse.move(1000, 200); await p.page.keyboard.down('KeyD'); await p.page.waitForTimeout(2300); await p.page.keyboard.up('KeyD'); await p.page.waitForTimeout(500); await shot(p, 'train-power'); console.log(await p.page.evaluate(() => [window.fifth!.stats(), window.fifth!.snap()!.me.x, window.fifth!.snap()!.me.z, window.fifth!.snap()!.es]))
+} catch (e) { console.log(String(e)); await shot(p, 'fail') } console.log(p.errors.slice(0, 12)); await b.close()
