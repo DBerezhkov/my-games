@@ -1,0 +1,26 @@
+const t = require('node:test'), A = require('node:assert'), { createGame, WORDS, PARENT, REAL, FAKE, ENDINGS } = require('../game.js');
+const play = choose => { const g = createGame(); let e; while ((e = g.next())) { g.decide(choose(e, g)); if (g.ending) break; } return g; };
+// Слова реплики без пометок в скобках; «мама-а» считается «мама».
+const words = s => s.replace(/\[[^\]]*\]/g, ' ').toLowerCase().split(/[^а-яё-]+/).filter(w => w && w !== '-').map(w => w.replace(/-а$/, ''));
+const known = new Set(WORDS.map(w => w.toLowerCase()));
+const plain = s => words(s).every(w => known.has(w)) && Math.max(...s.replace(/\[[^\]]*\]/g, '').split(/[.!?]+/).map(p => words(p).length)) <= 3;
+t('расклад ночи честный', () => { for (let n = 0; n < 5000; n++) { const { events: e } = createGame();
+  A.equal(e.length, 12); A.equal(e.filter(x => x.fake).length, 5); A.ok(!e[0].fake && e[1].fake && e[0].type === 'cry');
+  A.ok(['figure', 'glow'].includes(e[1].tell)); A.equal(new Set(e.filter(x => x.fake).map(x => x.tell)).size, 5);
+  A.equal(new Set(e.filter(x => !x.fake).map(x => x.type)).size, 7);
+  e.forEach(x => { if (x.fake) A.ok(x.tell && !x.type); else A.ok(x.type && !x.tell);
+    A.equal(/голос взрослый/.test(x.say), x.tell === 'adult');
+    if (['figure', 'glow', 'empty', 'asleep'].includes(x.tell)) A.equal(x.pose, x.tell); });
+  A.ok(e.every(x => !x.pose || !['empty', 'asleep', 'figure', 'glow'].includes(x.pose) || x.fake)); } });
+t('настоящий Миша говорит только знакомыми словами и коротко', () => { Object.values(REAL).flatMap(r => r.say).forEach(s => A.ok(plain(s), s));
+  ['figure', 'glow', 'adult', 'empty', 'asleep'].forEach(k => FAKE[k].say.forEach(s => A.ok(plain(s), s)));
+  FAKE.words.say.forEach(s => A.ok(!words(s).every(w => known.has(w)), s));
+  FAKE.long.say.forEach(s => A.ok(words(s).length > 6, s));
+  FAKE.name.say.forEach(s => A.ok(s.includes(PARENT))); Object.values(REAL).flatMap(r => r.say).forEach(s => A.ok(!s.includes(PARENT))); });
+t('подделку без камеры выдаёт сам голос', () => { for (let n = 0; n < 3000; n++) createGame().events.filter(x => x.fake && !x.pose).forEach(x => A.ok(!plain(x.say) || /взрослый/.test(x.say) || x.say.includes(PARENT))); });
+t('концовки', () => { A.equal(play(e => !e.fake).ending, 'word'); A.equal(play(() => false).ending, 'silent'); A.equal(play(() => true).ending, 'lullaby');
+  let one = 0; A.equal(play(e => !e.fake || !one++).ending, 'morning'); A.equal(Object.keys(ENDINGS).length, 4); });
+t('правильная игра всегда даёт секретное утро', () => { for (let n = 0; n < 2000; n++) { const g = play(e => !e.fake); A.equal(g.ending, 'word'); A.equal(g.helped, 7); } });
+t('страх три - ночь кончается сразу', () => { for (let n = 0; n < 500; n++) { const g = play(() => true); A.equal(g.fear, 3); A.equal(g.next(), null); A.ok(g.log.length < 12); } });
+t('чужой голос повторяет слова Миши только там, где его выдаёт камера', () => { let k = 0; for (let n = 0; n < 2000; n++) { const { events: e } = createGame(); e.forEach((x, i) => { if (!x.echo) return; k++; A.ok(['empty', 'asleep'].includes(x.pose)); A.ok(e.slice(0, i).some(y => !y.fake && y.say === x.say)); }); } A.ok(k > 500); });
+t('фразы за ночь не повторяются', () => { for (let n = 0; n < 500; n++) { const g = createGame(), seen = []; while (g.next()) seen.push(g.decide(false).text); A.equal(new Set(seen).size, seen.length); } });

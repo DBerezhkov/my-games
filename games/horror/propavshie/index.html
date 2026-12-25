@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Пропавшие</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:#040606;color:#dbe4de;font:17px/1.45 "Trebuchet MS",Verdana,sans-serif;overflow:hidden}
+button{font:inherit;color:#dbe4de;background:#18241f;border:1px solid #4f6b5f;border-radius:4px;padding:9px 14px;min-height:44px;cursor:pointer}
+button:hover:not(:disabled){background:#253830}button:disabled{opacity:.38;cursor:default}button:focus-visible{outline:2px solid #ffcf5e;outline-offset:2px}
+.main{background:#7a2f26;border-color:#d98670}.main:hover:not(:disabled){background:#963b30}
+#game{height:100%;display:flex;flex-direction:column}
+#bar{display:flex;gap:8px 12px;flex-wrap:wrap;align-items:center;padding:8px 14px;background:#080c0b;border-bottom:1px solid #18241f}
+#time{font:26px/1 "Courier New",monospace;color:#ff6a4d}#pat{margin-right:auto;font-size:15px;color:#9fb5aa}#pat b{color:#ff8a70}
+#wall{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:6px;align-content:center;background:#020303}
+.cam{position:relative;aspect-ratio:16/9;background:#000;border:2px solid #1b2622;padding:0;border-radius:2px;min-height:0;overflow:hidden;width:100%;max-height:100%}
+.cam:hover:not(:disabled){border-color:#7fae96;background:#000}.cam:disabled{opacity:1;cursor:default}
+.cam svg{width:100%;height:100%;display:block}
+.cam::after,#zpic::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px),radial-gradient(circle at 30% 40%,rgba(255,255,255,.05),transparent 2px) 0 0/7px 7px;animation:grain .25s steps(3) infinite}
+@keyframes grain{33%{background-position:0 1px,3px 2px}66%{background-position:0 2px,-2px 4px}}
+.lab,.ts{position:absolute;font:13px/1 "Courier New",monospace;color:#e9f1e6;text-shadow:0 0 3px #000,0 0 6px #000;pointer-events:none;z-index:1}
+.lab{left:7px;top:7px}.ts{right:7px;bottom:7px}.lab i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ff4433;margin-right:5px;animation:rec 1.4s steps(2) infinite}@keyframes rec{50%{opacity:0}}
+.snow{animation:sn 5s linear infinite}@keyframes sn{from{transform:translate(10px,-30px)}to{transform:translate(-10px,30px)}}
+.steam{animation:st 2.6s ease-out infinite}@keyframes st{0%{opacity:0;transform:translate(0,4px)}30%{opacity:.6}100%{opacity:0;transform:translate(6px,-10px)}}
+.lids{animation:bl 3.1s infinite}@keyframes bl{0%,90%{opacity:0}92%,97%{opacity:1}99%,100%{opacity:0}}
+.flick{animation:fl 3s steps(1) infinite}@keyframes fl{0%,70%{opacity:1}72%{opacity:.2}74%,100%{opacity:1}}.static{animation:grain .2s steps(2) infinite}
+.gone{animation:gone 1.2s ease-out}@keyframes gone{0%{filter:brightness(3) contrast(3)}100%{filter:none}}
+#foot{padding:8px 14px 12px;background:#080c0b;text-align:center;min-height:190px;border-top:1px solid #18241f}
+#head{color:#ffcf5e;margin:0;min-height:1.4em}#text{font-size:19px;max-width:860px;margin:4px auto;min-height:3em}#hint{color:#8fb0a4;font-size:15px;margin:0 0 6px;min-height:1.3em}
+#line{height:4px;background:#1d2925;max-width:420px;margin:4px auto 6px}#line i{display:block;height:100%;background:#ff6a4d}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+#zoom{position:fixed;inset:0;background:#000;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:8px;overflow:auto}
+#zpic{position:relative;width:min(96vw,(100vh - 230px)*16/9);aspect-ratio:16/9;flex:none;border:2px solid #2b3a33}#zpic svg{width:100%;height:100%;display:block}
+#zdesc{max-width:860px;text-align:center;margin:0;color:#ffe9c4}
+#panel{position:fixed;top:0;right:0;bottom:0;width:min(440px,100vw);background:#0e1513;border-left:1px solid #4f6b5f;padding:14px;overflow:auto;z-index:4}#panel .x{float:right}#panel h2{margin:4px 0 12px;font-size:22px}#panel h3{color:#ffcf5e;margin:16px 0 4px;font-size:17px}#panel p,#panel li{margin:4px 0;font-size:15px}#panel ul{padding-left:20px}
+#over{position:fixed;inset:0;background:radial-gradient(#0d1a15,#000 75%);z-index:6;overflow:auto;padding:24px;text-align:center}#over>div{max-width:700px;margin:auto}
+#over h1{font-size:clamp(40px,8vw,76px);line-height:1.1;margin:4vh 0 10px;color:#ff6a4d;font-weight:400;letter-spacing:.05em}#over ul{text-align:left;padding-left:20px}#over li{margin:6px 0}#over .bad{color:#ff9d86}
+@media(max-width:700px){#wall{grid-template-columns:repeat(2,1fr);align-content:start}#text{font-size:17px}#foot{min-height:170px}.lab,.ts{font-size:11px}}
+@media(prefers-reduced-motion:reduce){.snow,.steam,.lids,.flick,.static,.gone,.lab i,.cam::after,#zpic::after{animation:none}}
+</style></head><body>
+<div id="game">
+  <div id="bar"><span id="time">23:00</span><span id="pat"></span><button id="bRef">Справочник</button><button id="bSnd">Звук: да</button></div>
+  <div id="wall"></div>
+  <div id="foot"><p id="head"></p><div id="line"><i></i></div><p id="text" aria-live="polite"></p><p id="hint"></p>
+    <div class="row"><button id="go" class="main"></button><button id="hang" hidden>Положить трубку</button></div></div>
+</div>
+<div id="zoom" hidden><div id="zpic"></div><p id="zdesc"></p><div class="row"><button id="send" class="main">Отправить патруль сюда</button><button id="back">К камерам</button><button id="zRef">Справочник</button></div></div>
+<div id="panel" hidden></div><div id="over"><div></div></div>
+<script src="../shell.js" data-game="propavshie" data-keys=".cam,.row button" data-layers="#zoom" data-tone="46"></script><script src="game.js"></script><script src="art.js"></script><script src="ui.js"></script></body></html>

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Радионяня</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:#040606;color:#e2e6dc;font:17px/1.45 Georgia,"Times New Roman",serif;overflow:hidden}
+button{font:inherit;color:#e2e6dc;background:#1a2420;border:1px solid #4d6657;border-radius:4px;padding:10px 14px;min-height:44px;cursor:pointer}
+button:hover:not(:disabled){background:#26362f}button:disabled{opacity:.38;cursor:default}
+button:focus-visible{outline:2px solid #ffd98a;outline-offset:2px}
+.main{background:#6b3a26;border-color:#c98a55}.main:hover:not(:disabled){background:#85492f}
+#game{height:100%;display:flex;flex-direction:column}
+#bar{display:flex;gap:10px;align-items:center;padding:8px 14px;background:#080b0a}
+#time{font:26px/1 "Courier New",monospace;color:#ff6b5c;margin-right:auto}
+#kit{flex:1;min-height:0}#kit svg{width:100%;height:100%;display:block}
+.obj{cursor:pointer}.obj:hover{filter:brightness(1.3)}
+.ping{animation:ping 1.2s infinite}@keyframes ping{50%{opacity:.15}}
+.lids{animation:blink 3s infinite}@keyframes blink{0%,90%{opacity:0}92%,97%{opacity:1}99%,100%{opacity:0}}
+.static{animation:st .15s steps(2) infinite}@keyframes st{50%{transform:translate(-30px,6px)}}
+#foot{padding:10px 14px 16px;text-align:center;background:#040606;min-height:122px}#msg{margin:0 auto 10px;max-width:760px}
+#mon{position:fixed;inset:0;background:#0a0c0b;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:8px;overflow:auto;z-index:2}
+#dev{background:#e2ded4;border-radius:22px;padding:12px;width:min(96vw,calc(52vh*4/3 + 24px));flex:none;box-shadow:0 0 60px #000}
+#cam{aspect-ratio:4/3;border-radius:8px;overflow:hidden;background:#000}#cam svg{width:100%;height:100%;display:block}
+#cam svg{animation:sway 6s ease-in-out infinite}@keyframes sway{50%{transform:scale(1.012)}}
+#wave{display:block;width:100%;height:56px;background:#071008;border-radius:6px;margin-top:8px}
+#say{max-width:660px;min-height:3em;text-align:center;margin:0;font:19px/1.4 "Courier New",monospace;color:#c9ffc9}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:860px}
+#panel{position:fixed;top:0;right:0;bottom:0;width:min(440px,100vw);background:#efe6c8;color:#2b2418;border-left:1px solid #6d5234;padding:14px;overflow:auto;z-index:4;font-family:"Comic Sans MS","Segoe Print",cursive,serif}
+#panel h2{margin:4px 0 12px;font-size:22px}#panel .x{float:right;color:#e2e6dc}#panel .w{display:inline-block;border:1px solid #b9a77d;border-radius:12px;padding:2px 10px;margin:3px}
+#over{position:fixed;inset:0;background:radial-gradient(#131a16,#000 75%);z-index:6;overflow:auto;padding:24px;text-align:center}#over>div{max-width:680px;margin:auto}
+#over h1{font-size:clamp(34px,7vw,72px);margin:4vh 0 8px;letter-spacing:.03em;font-weight:400;line-height:1.1}#over ul{text-align:left;padding-left:20px}#over li{margin:6px 0}#over .bad{color:#ff9d7a}#over small{opacity:.7}
+#scare{position:fixed;inset:0;background:#000;z-index:5;display:grid;place-items:center;overflow:hidden}#scare svg{width:170vmax;animation:rush .7s ease-in both;filter:contrast(1.6)}@keyframes rush{from{transform:scale(.5)}to{transform:scale(1.5)}}
+@media(prefers-reduced-motion:reduce){.ping,.lids,.static,#cam svg,#scare svg{animation:none}}
+</style></head><body>
+<div id="game">
+  <div id="bar"><span id="time">23:00</span><button id="bNote">Записка</button><button id="bSnd">Звук: да</button></div>
+  <div id="kit"></div>
+  <div id="foot"><p id="msg" aria-live="polite"></p><button id="go" class="main"></button></div>
+</div>
+<div id="mon" hidden><div id="dev"><div id="cam"></div><svg id="wave" viewBox="0 0 600 90" preserveAspectRatio="none"><path d="M0 45H600" stroke="#9cff9c" stroke-width="2.5" fill="none" vector-effect="non-scaling-stroke"/></svg></div>
+  <p id="say" aria-live="polite"></p>
+  <div class="row"><button id="again">Послушать ещё раз</button><button id="mNote">Записка</button></div>
+  <div class="row"><button id="goRoom" class="main">Пойти в детскую</button><button id="stay">Остаться на кухне</button></div></div>
+<div id="panel" hidden></div><div id="scare" hidden></div>
+<div id="over"><div></div></div>
+<script src="../shell.js" data-game="radionyanya" data-focus=".obj" data-layers="#mon" data-tone="55"></script><script src="game.js"></script><script src="art.js"></script><script src="ui.js"></script></body></html>

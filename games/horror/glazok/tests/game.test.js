@@ -1,0 +1,17 @@
+const t = require('node:test'), A = require('node:assert'), { createGame, PEOPLE } = require('../game.js');
+const play = (choose, look) => { const g = createGame(); let v; for (;;) { if (look) look(g); v = g.knock(); if (!v) break; g.greeting(); g.decide(choose(v, g)); if (g.ending) break; } return g; };
+t('расклад ночи честный', () => { for (let n = 0; n < 5000; n++) { const { visits: v } = createGame();
+  A.equal(v.length, 10); A.equal(v.filter(x => x.fake).length, 5); A.ok(!v[0].fake && v[1].fake);
+  v.forEach(x => { if (x.fake) A.ok(x.tell); else A.ok(!x.tell); if (x.tell === 'nosnow') A.ok(x.street && !x.snow); else A.equal(x.snow, x.street); });
+  A.equal(v.filter(x => x.tell === 'none').length, 1); } });
+t('чужой без внешних примет всегда выдан чатом', () => { for (let n = 0; n < 2000; n++) { let ok = false; play((v, g) => { if (v.tell === 'none') ok = g.chat.some(m => m.who === PEOPLE[v.who].name && /утр|завтра|шести/.test(m.text)); return !v.fake; }); A.ok(ok); } });
+t('после алиби живой сосед не приходит', () => { for (let n = 0; n < 2000; n++) { const { visits: v } = createGame(), i = v.findIndex(x => x.tell === 'none'); A.ok(!v.slice(i).some(x => x.who === v[i].who && !x.fake)); } });
+t('о примете чат предупреждает до того, как с ней придут', () => { const WORD = { nosnow: /снега/, noblink: /моргают/, mirror: /наоборот/, fingers: /пальцы/, noshadow: /тень/ };
+  for (let n = 0; n < 3000; n++) play((v, g) => { if (WORD[v.tell]) A.ok(g.chat.some(m => WORD[v.tell].test(m.text)), v.tell); return !v.fake; }); });
+t('ответы двери за ночь не повторяются', () => { for (let n = 0; n < 500; n++) { const g = createGame(), seen = []; while (g.knock()) seen.push(g.decide(false).text); A.equal(new Set(seen).size, seen.length); } });
+t('концовки', () => { A.equal(play(v => !v.fake).ending, 'dawn'); A.equal(play(() => false).ending, 'empty'); A.equal(play(() => true).ending, 'tenant');
+  let one = 0; A.equal(play(v => !v.fake || !one++).ending, 'closet'); });
+t('осмотр выгоняет чужого, один раз за перерыв', () => { const g = play(() => true, g => { const o = g.inside[0]; if (o) A.ok(g.inspect(o).found); }); A.equal(g.ending === 'tenant', false);
+  const h = createGame(); h.inspect('photo'); A.ok(h.inspect('rack').denied); });
+t('подслушивание: сказанное живым чужой повторяет верно', () => { for (let n = 0; n < 500; n++) { const g = createGame(); let v; while ((v = g.knock())) { const f = PEOPLE[v.who].facts;
+  if (v.fake && g.heard[v.who].includes(1)) A.equal(g.ask(1), f[1].a + '.'); else { const a = g.ask(1); if (!v.fake) A.equal(a, f[1].a + '.'); else if (!v.knows.includes(1)) A.notEqual(a, f[1].a + '.'); } g.decide(!v.fake); } } });

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Сторож морга</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:#03060a;color:#dbe4ea;font:17px/1.45 Georgia,"Times New Roman",serif;overflow:hidden}
+button{font:inherit;color:#dbe4ea;background:#16222c;border:1px solid #4a6476;border-radius:4px;padding:10px 14px;min-height:44px;cursor:pointer}
+button:hover:not(:disabled){background:#223442}button:disabled{opacity:.38;cursor:default}
+button:focus-visible{outline:2px solid #ffd25e;outline-offset:2px}
+.main{background:#244e6a;border-color:#7fb3d6}.main:hover:not(:disabled){background:#2d6388}.stop{background:#5a2420;border-color:#c46a5a}.stop:hover:not(:disabled){background:#702c26}
+#game{height:100%;display:flex;flex-direction:column}
+#bar{display:flex;gap:10px;align-items:center;padding:8px 14px;background:#060a0e;flex-wrap:wrap}
+#time{font:26px/1 "Courier New",monospace;color:#9fd8ff;margin-right:auto}#risen{color:#ff9d7a;font-size:15px}
+#scene{flex:1;min-height:0}#scene svg{width:100%;height:100%;display:block}
+.dr{cursor:default}.pick .dr{cursor:pointer}.pick .dr:hover{filter:brightness(1.25)}.dr.sel>rect:first-child{fill:#ffd25e}
+.lids{animation:bl 2.3s infinite}@keyframes bl{0%,90%{opacity:0}92%,97%{opacity:1}99%,100%{opacity:0}}
+.puff{animation:pf 2.6s ease-in-out infinite}@keyframes pf{0%,100%{opacity:.2;transform:translateX(-10px)}50%{opacity:1;transform:none}}
+.snow{animation:sn 4s linear infinite}@keyframes sn{from{transform:translate(10px,-30px)}to{transform:translate(-10px,30px)}}
+.knock{animation:shake .12s 6}@keyframes shake{50%{transform:translate(3px,1px)}}
+#foot{padding:10px 14px 16px;text-align:center;background:#03060a;min-height:122px}#msg{margin:0 auto 10px;max-width:780px}
+#paper{max-width:560px;margin:0 auto 10px;background:#e6e0cc;color:#2a241a;padding:8px 12px;border-radius:2px;font-size:16px;text-align:left;transform:rotate(-.4deg)}
+#foot .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+#panel{position:fixed;top:0;right:0;bottom:0;width:min(460px,100vw);background:#0e151b;border-left:1px solid #4a6476;padding:14px;overflow:auto;z-index:4}
+#panel h2{margin:4px 0 12px;font-size:22px}#panel h3{margin:16px 0 6px}#panel .x{float:right}
+.card{display:flex;gap:12px;margin-bottom:14px;border-bottom:1px solid #22303a;padding-bottom:12px;font-size:15px}.card svg{width:96px;height:104px;flex:none;display:block}.card b{font-size:17px}.card .gone{color:#ff9d7a}
+#over{position:fixed;inset:0;background:radial-gradient(#0c1822,#000 75%);z-index:6;overflow:auto;padding:24px;text-align:center}#over>div{max-width:700px;margin:auto}
+#over h1{font-size:clamp(40px,8vw,78px);margin:4vh 0 8px;letter-spacing:.05em;font-weight:400}#over ul{text-align:left;padding-left:20px}#over li{margin:6px 0}#over .bad{color:#ff9d7a}
+#scare{position:fixed;inset:0;background:#000;z-index:5;display:grid;place-items:center;overflow:hidden}#scare svg{width:190vmax;height:190vmax;animation:rush .7s ease-in both;filter:contrast(1.5)}@keyframes rush{from{transform:scale(.4)}to{transform:scale(1.4)}}
+@media(prefers-reduced-motion:reduce){.lids,.puff,.snow,.knock,#scare svg{animation:none}}
+</style></head><body>
+<div id="game">
+  <div id="bar"><span id="time">22:00</span><span id="risen"></span><button id="bReg">Журнал</button><button id="bDuty">Дежурные</button><button id="bSnd">Звук: да</button></div>
+  <div id="scene"></div>
+  <div id="foot"><div id="paper" hidden></div><p id="msg" aria-live="polite"></p>
+    <div class="row"><button id="go" class="main"></button><button id="open" class="main" hidden>Открыть</button><button id="shut" class="stop" hidden>Не открывать</button><button id="seal" class="main" hidden></button><button id="skip" hidden>Не опечатывать</button></div></div>
+</div>
+<div id="panel" hidden></div><div id="scare" hidden></div>
+<div id="over"><div></div></div>
+<script src="../shell.js" data-game="morg" data-focus=".pick .dr" data-keys=".pick .dr,#go,#open,#shut,#seal,#skip" data-enter="#seal" data-tone="36"></script><script src="game.js"></script><script src="art.js"></script><script src="ui.js"></script></body></html>

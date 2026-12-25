@@ -1,0 +1,137 @@
+:root{--dark:#131B1F;--metal:#47585A;--enamel:#627975;--paper:#D3C6AA;--fog:#87979C;--pale:#C9D6D3;--lamp:#D69B5B;--wood:#674A39;--red:#812F32;--plum:#482D3C;--ochre:#C08A46;--acc:var(--pale);--panel:#1b2529;--line:#33434a;color-scheme:dark}
+*{box-sizing:border-box}
+html,body,#root{height:100%;margin:0}
+body{background:var(--dark);color:#e4e0d4;font:17px/1.45 "PT Sans",sans-serif;-webkit-text-size-adjust:100%}
+h1,h2,h3{font-family:"PT Serif",serif;margin:0;line-height:1.2}h2{font-size:21px}h3{font-size:18px}p{margin:0}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;min-width:44px;padding:8px 14px;border:1px solid var(--line);border-radius:4px;background:#243035;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center;touch-action:manipulation}
+button:disabled{opacity:.45;cursor:default}
+button.on,button[aria-pressed=true]{border-color:var(--acc);background:#33454b;box-shadow:inset 0 0 0 1px var(--acc)}
+button.main{background:var(--paper);border-color:var(--paper);color:#22201a;font-weight:700}
+button.say{font-family:"PT Serif",serif;font-style:normal;border-color:var(--ochre);background:#3a2d22}
+@media(hover:hover){button:not(:disabled):hover{filter:brightness(1.14)}}
+:focus-visible{outline:3px solid var(--ochre);outline-offset:2px}
+input[type=text],input:not([type]){min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:4px;background:#0e1518;width:100%;min-width:0}
+small{font-size:16px;opacity:.75}
+.label{font-size:16px;color:var(--fog);width:100%}
+
+
+.lobby{max-width:860px;margin:0 auto;padding:22px 16px 40px;display:flex;flex-direction:column;gap:16px}
+.lobby header{display:grid;grid-template-columns:auto auto 1fr;gap:12px;align-items:end}.lobby header span[role=status]{grid-column:1/-1;min-height:1.4em}.code{display:block;font:700 34px/1 "PT Serif",serif;letter-spacing:.14em}
+.roles{display:grid;grid-template-columns:1fr 1fr;gap:14px}.role{flex-direction:column;align-items:flex-start;text-align:left;padding:18px;justify-content:flex-start;gap:10px}.role b{font:700 22px "PT Serif",serif}.role i{font-style:normal;color:var(--fog);margin-top:auto}.ava{width:54px;height:54px;border:2px dashed var(--metal)}.role.on .ava{border-style:solid;border-color:var(--acc)}.role.B{--acc:var(--lamp)}
+.wide{width:100%;min-height:56px;font-size:19px}.wide.on{background:#33454b;color:inherit}
+.lobbychat form,.chat form{display:flex;gap:8px}.msgs{max-height:200px;overflow:auto;margin-bottom:8px}
+
+.game{--acc:var(--pale);height:100vh;height:100dvh;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) clamp(216px,19vw,272px);grid-template-areas:"top top" "left inv" "left bar"}
+.top{grid-area:top;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 14px;border-bottom:1px solid var(--line)}.where{font-family:"PT Serif",serif;display:flex;flex-wrap:wrap;gap:0 16px}.clock{color:var(--acc)}.top nav{display:flex;gap:8px;flex-shrink:0}
+.left{grid-area:left;display:flex;flex-direction:column;min-height:0;min-width:0;container-type:size}
+.stage{position:relative;width:min(100cqw,calc((100cqh - 160px)*16/9));aspect-ratio:16/9;margin:0 auto;overflow:hidden;background:#000;animation:cut .5s both;flex-shrink:0}
+@keyframes cut{0%,30%{filter:brightness(0)}100%{filter:none}}
+.bg{width:100%;height:100%;object-fit:cover;display:block;user-select:none}.bright .bg{filter:brightness(1.45)}
+.zone{position:absolute;min-height:0;min-width:0;padding:0;background:none;border:2px solid transparent;border-radius:6px;box-shadow:none!important;align-items:flex-end}
+.zone span{opacity:0;background:#0d1417e0;padding:2px 8px;border-radius:3px;font-size:16px;line-height:1.25;pointer-events:none;transform:translateY(4px);max-width:170px}
+/* Доступные места не выделяем ничем, даже курсором (решение Димы): их ищут сами. Рамка только при выборе с клавиатуры */
+.stage .zone{cursor:default;filter:none}.zone:focus-visible{border-color:var(--acc)}.zone:focus-visible span{opacity:1}
+.flash{position:absolute;inset:0;background:#fffbea;pointer-events:none;animation:fl .6s ease-in-out both}.flash.soft{background:#7d8484;animation-duration:1.4s;--k:.45}@keyframes fl{0%,100%{opacity:0}45%{opacity:var(--k,.85)}}
+.subs{flex:1;min-height:0;overflow:auto;padding:10px 16px;max-width:900px;width:100%;margin:0 auto}
+.line{font-family:"PT Serif",serif;margin-bottom:6px;overflow-wrap:anywhere}.line b{color:var(--fog);margin-right:4px}.line.A b{color:var(--pale)}.line.B b{color:var(--lamp)}.line.lida b{color:#d58b8d}.line.sys{color:var(--fog)}
+.share{display:block;text-align:left;min-height:44px;margin:4px 0}
+.link{background:none;border:0;padding:0;text-decoration:underline;color:var(--fog)}
+.phead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.t{overflow-wrap:anywhere;white-space:pre-line}.t.paper{background:var(--paper);color:#26241d;padding:14px 16px;font-family:"PT Serif",serif;border-radius:2px}.t.paper button{color:#26241d;background:#e2d7be}.t.note{border-left:3px solid var(--acc);padding-left:10px}.t.warn{background:#4a2425;padding:10px 12px;border-radius:4px;margin-bottom:10px}
+.draw{width:100%;height:auto;display:block;border-radius:3px;font-family:"PT Serif",serif;flex-shrink:0}.hit{cursor:pointer;outline:none}.hit rect{fill:transparent;stroke:transparent;stroke-width:3}.hit.on rect{stroke:var(--acc);fill:#ffffff12}.hit:focus-visible rect{stroke:var(--ochre)}@media(hover:hover){.hit:hover rect{stroke:var(--acc)}}
+.btns{display:flex;flex-wrap:wrap;gap:8px}.btns button{flex:1 1 auto}.colb{flex-direction:column}.colb button{justify-content:flex-start;text-align:left}
+.dial div{display:flex;align-items:center;gap:8px;margin-top:4px}.dial button{font-size:24px;width:56px;flex-shrink:0}.dial output{flex:1;text-align:center;font:700 20px "PT Serif",serif;background:#0003;min-height:44px;display:grid;place-items:center}
+.things{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px}.things li{display:flex;gap:12px}.things img{width:92px;height:92px;object-fit:contain;flex-shrink:0}.things li div{display:flex;flex-direction:column;gap:6px;align-items:flex-start;min-width:0}
+.chat .msgs{max-height:none}.chat .msgs p{margin-bottom:8px;overflow-wrap:anywhere}.chat .msgs b{color:var(--fog)}.chat form{position:sticky;bottom:-24px;background:var(--panel);padding:8px 0 14px}
+.prefs label{display:flex;align-items:center;gap:10px;min-height:44px}.prefs input[type=checkbox]{width:24px;height:24px;flex-shrink:0}.prefs input[type=range]{flex:1;min-height:44px;accent-color:var(--acc)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}.pair img{width:100%}figure{margin:0 0 14px}
+.nudge{border-color:var(--ochre);animation:nd 2.4s ease-in-out infinite}@keyframes nd{50%{box-shadow:0 0 0 4px #c08a4655}}
+.toast-area{position:fixed;left:50%;top:60px;transform:translateX(-50%);z-index:30;width:min(520px,calc(100% - 24px));display:grid;pointer-events:none}.toast{pointer-events:auto;background:#0b1114f2;border-color:var(--ochre);white-space:pre-line}
+.banner{position:fixed;inset:0 0 auto;z-index:31;background:var(--red);text-align:center;padding:8px}
+.modal{position:fixed;inset:0;z-index:40;background:#000b;display:grid;place-items:center;padding:16px}.modal>div{background:var(--panel);border:1px solid var(--line);padding:22px;max-width:420px;display:grid;gap:16px}
+.calm .stage,.calm .flash{animation-duration:.01s}.calm .nudge{animation:none}.calm .flash{display:none}
+@media(prefers-reduced-motion:reduce){.coin{animation:none}}
+
+/* Игровой интерфейс. Рамы, ячейки и кнопки нарисованы (client/src/ui): железо в 2006-м, дерево с латунью в 1986-м */
+body{overscroll-behavior:none}button{-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+.top{border-bottom:1px solid #000;background:#0006;font-size:16px;padding:3px 12px}.top button{padding:4px 10px;min-height:44px}
+.game button:not(.zone,.cell,.link,.toscene,.target){border:1px solid var(--line);border-radius:6px;background:var(--btn);padding:6px 12px;color:var(--ink)}
+.game button:not(.zone,.cell,.link,.toscene,.target):active{filter:brightness(.8)}
+.game button:not(.zone,.cell,.link,.toscene,.target):is(.on,[aria-pressed=true]){box-shadow:none;border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);color:var(--ink)}
+.game button.main:not(.zone){color:var(--acc);font-weight:700}
+.game button.say:not(.zone){color:var(--acc)}
+.goal{width:100%;max-width:900px;margin:0 auto;padding:10px 16px 0;font-family:"PT Serif",serif;font-size:17px;line-height:1.3}.goal span{color:var(--acc);margin-right:6px}
+.notices{width:100%;max-width:900px;margin:0 auto;padding:0 16px}.notices>*{margin:6px 0 0}.notices .t.warn{margin:6px 0 0}.donebar{display:flex;align-items:center;gap:12px}.donebar b{flex:1;font-family:"PT Serif",serif;color:var(--acc)}
+.game .t.paper button:not(.zone){color:var(--ink)}
+
+/* Инвентарь */
+.inv{grid-area:inv;display:flex;flex-direction:column;min-height:0;border:0;border-left:1px solid var(--line);padding:12px;background:var(--panel)}
+.cells{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;overflow:auto;scrollbar-width:none;flex:0 1 auto;min-height:0}
+.cell{aspect-ratio:1;min-width:0;min-height:0;width:100%;padding:13%;border:0;border-radius:0;background:#0003;border-radius:6px;box-shadow:inset 0 0 0 1px var(--line);display:grid;place-items:center}
+.cell img{width:100%;height:100%;min-height:0;object-fit:contain;filter:drop-shadow(0 3px 2px #000c)}
+.cell[aria-pressed=true]{background:#0002;box-shadow:inset 0 0 0 2px var(--acc)}
+.plaque{flex:1 0 92px;margin-top:8px;padding:8px 4px 0;font-size:15px;line-height:1.35;overflow:auto;border-top:1px solid var(--edge);color:var(--ink)}.plaque b{display:block;font:700 17px/1.25 "PT Serif",serif;color:var(--acc);margin-bottom:3px}
+.bar{grid-area:bar;display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:2px 0 max(4px,env(safe-area-inset-bottom))}.game .bar button:not(.zone){flex-direction:column;gap:1px;font-size:14px;line-height:1.1;padding:0}
+
+/* Деталь и вкладки открываются окном поверх сцены */
+.win{grid-area:left;z-index:3;justify-self:center;align-self:start;display:flex;flex-direction:column;width:min(480px,calc(100% - 24px));max-height:calc(100% - 160px);margin-top:10px;border:1px solid var(--line);border-radius:10px;padding:16px;background:var(--panel);filter:drop-shadow(0 14px 30px #000);animation:rise .18s ease-out}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}.calm .win{animation:none}
+.winin{overflow:auto;overscroll-behavior:contain;min-height:0;scrollbar-width:thin;scrollbar-color:var(--edge) transparent}.winin section{display:flex;flex-direction:column;gap:12px}
+.phead h2,.back~section>h2{font-size:20px;text-shadow:0 1px 3px #000;color:var(--acc)}.game button.x:not(.zone){width:44px;flex-shrink:0;padding:0}
+.back{display:flex;margin:0 0 -44px auto;position:relative;z-index:1}.back~section>h2{min-height:44px;padding-right:52px;display:flex;align-items:center}
+.draw{border:1px solid #000;box-shadow:0 0 0 1px var(--edge);background:#0006;width:calc(100% - 2px);margin:1px}
+.t.paper{background:radial-gradient(circle at 50% 40%,#ddd0b2,#c4b48f);box-shadow:inset 0 0 22px #7a623a66,0 3px 8px #0008}
+.dial div{margin-top:2px;gap:5px}.dial button{width:52px}.dial output{font-size:18px;line-height:1.15;background:#0008;border:1px solid #000;box-shadow:0 0 0 1px var(--edge)}
+.loose{display:flex;gap:6px;margin-bottom:8px}.loose .cell{width:72px}
+.target{width:100%;justify-content:flex-start;text-align:left;gap:12px;padding:8px;border:1px dashed var(--edge);border-radius:0;background:#0005}.target:not(:disabled){border-color:var(--acc);box-shadow:inset 0 0 18px -4px var(--acc)}.target:disabled{opacity:1}.target .cell{width:64px;flex-shrink:0}.target b,.target small{display:block}
+.things{gap:10px}.things li{padding-bottom:10px;border-bottom:1px solid #0008}.things img{width:72px;height:72px}
+.chat form{bottom:0;padding:8px 0 0;background:var(--in)}.prefs>button{width:100%}
+.stage{box-shadow:0 0 0 1px #000,0 0 0 3px var(--edge),0 0 0 4px #000}
+.toscene{display:none}
+/* Выбранное место подсвечено, картинка под ним видна: общий стиль нажатой кнопки закрашивал его серым */
+.game .zone.on,.game .zone:active{background:radial-gradient(closest-side,#ffd58a38,#ffd58a12 70%,#0000);border-color:#ffd58a99;box-shadow:0 0 16px #ffcf7d66,inset 0 0 18px #ffcf7d40!important}
+@media(max-width:1000px){.top nav span{display:none}.game .top button:not(.zone){width:48px;padding:0}}
+
+/* Телефон вертикально. Не orientation: клавиатура сжимает окно, и оно становится «горизонтальным» */
+@media(max-width:560px),(max-width:899px) and (max-aspect-ratio:1/1){
+  .game{display:flex;flex-direction:column}.left{container-type:normal;flex-shrink:0;position:relative}.stage{width:100%}
+  .top{padding:2px 6px 2px 12px;line-height:1.2}.top nav{gap:2px}
+  .goal{padding:8px 14px 0;font-size:16px}.notices{padding:0 14px}
+  .subs{flex:none;max-height:100px;padding:6px 14px;font-size:16px;line-height:1.35}.subs .line:not(:nth-last-child(-n+3)){display:none}
+  .inv{flex:1;border-left:0;}.cells{grid-template-columns:repeat(5,1fr);flex:0 0 auto}.cells .cell:nth-child(n+11):is(span){display:none}.plaque{flex:1 1 0}
+  .bar{flex-shrink:0}
+  .zone:before{content:"";position:absolute;inset:-7px}
+  .win{flex:1;min-height:0;width:100%;max-height:none;margin:0;filter:none}
+  .focus .stage{aspect-ratio:auto;height:64px}.focus .zone,.focus .water{display:none}.focus .goal{padding-top:5px;font-size:15px}.focus .subs{max-height:52px;padding:3px 14px;font-size:15px}.focus .subs .line:not(:nth-last-child(-n+2)),.focus .subs .link{display:none}
+  .focus .toscene{display:flex;position:absolute;inset:0 0 auto;height:64px;width:100%;border:0;border-radius:0;background:linear-gradient(#0003,#000b);align-items:flex-end;font-family:"PT Serif",serif;text-shadow:0 1px 4px #000}
+  /* Под открытым окном инвентарь сжимается в пояс, его листают вбок */
+  .focus .inv{flex:none;border:0;padding:3px 6px;background:var(--in)}.focus .plaque{display:none}.focus .cells{display:flex;overflow-x:auto}.focus .cells .cell{width:56px;flex:none}
+  .roles{grid-template-columns:1fr}.role{padding:14px}.lobby header{grid-template-columns:auto 1fr}.lobby header input{grid-column:1/-1}.title{place-items:center}
+  .toast-area{top:auto;bottom:calc(74px + env(safe-area-inset-bottom))}
+}
+/* Открыта клавиатура: оставляем только чат */
+@media(max-width:560px) and (max-height:430px){.game .left,.game .bar,.game .top,.game .inv{display:none}}
+/* Телефон горизонтально: сцена, инвентарь в два ряда, столбик вкладок */
+@media(max-height:560px) and (min-width:561px) and (min-aspect-ratio:1/1){
+  .game{grid-template:auto minmax(0,1fr)/minmax(0,1fr) 148px 58px;grid-template-areas:"top top top" "left inv bar";padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+  .top{padding:0 8px;font-size:15px}.game .top button:not(.zone){min-height:38px;padding:2px 8px}
+  .stage{width:min(100cqw,calc((100cqh - 66px)*16/9))}.goal{padding:5px 10px 0;font-size:15px}.notices{padding:0 10px}.subs{padding:3px 10px;font-size:15px;line-height:1.3}.subs .link{display:none}.subs .line:not(:nth-last-child(-n+3)){display:none}
+  .inv{padding:6px}.cells{grid-template-columns:repeat(2,1fr)}.plaque{flex-basis:64px;font-size:13px;line-height:1.25;padding:4px 0 0;margin-top:4px}.plaque b{font-size:14px}
+  .bar{grid-template-columns:1fr;grid-template-rows:repeat(3,1fr)}.game .bar button:not(.zone){font-size:12px}
+  .win{width:calc(100% - 8px);max-height:calc(100% - 6px);margin:3px 0;}
+  .winin .detail{display:block;columns:2;column-gap:14px}.winin .detail>*{break-inside:avoid;margin-bottom:10px}
+}
+@media(max-height:240px) and (min-width:561px){.game .top{display:none}}
+
+/* Общая основа игр на двоих: рисунки кодом, цвета из темы игры */
+.game{background:var(--dark);color:var(--ink);--edge:var(--line);--in:var(--panel)}.bg{pointer-events:none}.pic{width:100%;height:100%;display:block}.things .pic{width:72px;height:72px;flex-shrink:0}.pair .pic{height:auto;aspect-ratio:16/9}
+.line.A b{color:var(--acc)}.line.B b{color:var(--acc)}.line.x b{color:var(--ink)}.t.paper{background:var(--paper);color:var(--pink);box-shadow:0 2px 8px #0005}.game .t.paper button:not(.zone){color:var(--ink)}
+.ask{display:flex;gap:8px;align-items:end}.ask label{flex:1}.ask input{color:#f3efe4}.game .win{filter:drop-shadow(0 12px 24px #0008)}
+.menu{max-width:1180px;margin:0 auto;padding:26px 18px 40px;display:grid;gap:20px}.menu header{display:flex;flex-wrap:wrap;gap:18px 40px;justify-content:space-between;align-items:end}.menu h1{font-size:34px}.menu form{display:grid;gap:8px}.menu form div{display:flex;gap:8px}.menu form input{width:150px;letter-spacing:.2em;text-align:center;text-transform:uppercase}
+.cards{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px}.cards button{width:100%;height:100%;flex-direction:column;align-items:flex-start;justify-content:flex-start;text-align:left;padding:0 0 14px;overflow:hidden;border-radius:10px;gap:6px}.cards .pic{height:auto;aspect-ratio:16/9}.cards b{font:700 20px "PT Serif",serif;padding:6px 14px 0}.cards span,.cards i{padding:0 14px}.cards i{font-style:normal;color:var(--fog);font-size:15px;margin-top:auto}.err{background:#4a2425;padding:10px 14px;border-radius:6px}.fine{color:var(--fog)}
+.calm .bg *,.calm .pic *{animation:none!important}
+@media(prefers-reduced-motion:reduce){.bg *,.pic *{animation:none!important}}
+/* Игры, где картинку меняет напарник: на телефоне она не сжимается под окном */
+@media(max-width:560px),(max-width:899px) and (max-aspect-ratio:1/1){.keep.focus .stage{aspect-ratio:16/9;height:auto}.keep.focus .toscene{height:auto;aspect-ratio:16/9;background:none;font-size:0}.keep.focus .subs{display:none}}
+.all{display:inline-flex;align-items:center;min-height:44px;color:var(--fog)}.cards.one{grid-template-columns:minmax(0,560px)}.cards em{align-self:stretch;margin:6px 14px 0;padding:12px;border-radius:6px;background:var(--paper,#e9dfc8);color:#1c1a17;font-style:normal;font-weight:700;text-align:center}

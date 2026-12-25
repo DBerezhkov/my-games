@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Глазок</title>
+<style>
+*{box-sizing:border-box}image{image-rendering:pixelated}[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:#050403;color:#e6dcc3;font:17px/1.45 Georgia,"Times New Roman",serif;overflow:hidden}
+button{font:inherit;color:#e6dcc3;background:#2b1d14;border:1px solid #6d5234;border-radius:4px;padding:10px 14px;min-height:44px;cursor:pointer}
+button:hover:not(:disabled){background:#46301f}button:disabled{opacity:.38;cursor:default}
+button:focus-visible{outline:2px solid #ffd98a;outline-offset:2px}
+.main{background:#7a3b22;border-color:#c98a55}.main:hover:not(:disabled){background:#95492b}
+#game{height:100%;display:flex;flex-direction:column}
+#bar{display:flex;gap:10px;align-items:center;padding:8px 14px;background:#0b0806}
+#time{font:26px/1 "Courier New",monospace;color:#ffb65c;margin-right:auto}
+#hall{flex:1;min-height:0;position:relative}#hall svg{width:100%;height:100%;display:block}
+.obj{cursor:pointer}.obj:hover{filter:brightness(1.35)}
+.knock .shake{animation:shake .12s 6}@keyframes shake{50%{transform:translate(3px,1px)}}
+
+#foot{padding:10px 14px 16px;text-align:center;background:#050403;min-height:122px}#msg{margin:0 auto 10px;max-width:760px}
+#peep{position:fixed;inset:0;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:8px;overflow:auto;z-index:2}
+#lens{width:min(94vw,56vh);aspect-ratio:1;position:relative;flex:none;border-radius:50%;overflow:hidden}
+#lens svg{width:100%;height:100%;display:block}#dark{position:absolute;inset:0;background:#000;opacity:0;transition:opacity .25s;border-radius:50%}
+.off #dark{opacity:.95}.lids{animation:blink 2.3s infinite}@keyframes blink{0%,90%{opacity:0}92%,97%{opacity:1}99%,100%{opacity:0}}
+#lens svg{animation:sway 5s ease-in-out infinite}@keyframes sway{50%{transform:scale(1.015) translateY(2px)}}
+#light{width:min(80vw,320px);height:4px;background:#241b12;flex:none}#light i{display:block;height:100%;background:#ffd98a}
+#line{max-width:660px;min-height:3em;text-align:center;margin:0;font-size:19px;color:#fff3d6}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:860px}.row button.heard{border-style:dashed}
+#panel{position:fixed;top:0;right:0;bottom:0;width:min(440px,100vw);background:#15100b;border-left:1px solid #6d5234;padding:14px;overflow:auto;z-index:4}
+#panel h2{margin:4px 0 12px;font-size:22px}#panel .x{float:right}
+.card{display:flex;gap:12px;margin-bottom:16px;border-bottom:1px solid #33261a;padding-bottom:12px;font-size:15px}.card svg{width:112px;height:120px;flex:none;display:block}.card b{font-size:18px}.card .h{color:#ff9d7a}
+.m{margin:0 0 12px;background:#1f2b2a;border-radius:8px;padding:8px 11px;font-size:16px}.m small{color:#93b5ae;display:block}
+#over{position:fixed;inset:0;background:radial-gradient(#1a100a,#000 75%);z-index:6;overflow:auto;padding:24px;text-align:center}#over>div{max-width:680px;margin:auto}
+#over h1{font-size:clamp(44px,9vw,84px);margin:4vh 0 8px;letter-spacing:.06em;font-weight:400}#over ul{text-align:left;padding-left:20px}#over li{margin:6px 0}#over .bad{color:#ff9d7a}
+#scare{position:fixed;inset:0;background:#000;z-index:5;display:grid;place-items:center;overflow:hidden}#scare svg{width:190vmax;height:190vmax;animation:rush .7s ease-in both;filter:contrast(1.5)}@keyframes rush{from{transform:scale(.4)}to{transform:scale(1.4)}}
+@media(prefers-reduced-motion:reduce){.knock .shake,#lens svg,#scare svg{animation:none}}
+</style></head><body>
+<div id="game">
+  <div id="bar"><span id="time">22:00</span><button id="bChat">Чат</button><button id="bNote">Блокнот</button><button id="bSnd">Звук: да</button></div>
+  <div id="hall"></div>
+  <div id="foot"><p id="msg" aria-live="polite"></p><button id="go" class="main"></button></div>
+</div>
+<div id="peep" hidden><div id="lens"><div id="pic"></div><div id="dark"></div></div><div id="light"><i></i></div><p id="line" aria-live="polite"></p>
+  <div class="row" id="qs"></div><div class="row"><button id="relight"></button><button id="pNote">Блокнот</button><button id="pChat">Чат</button></div>
+  <div class="row"><button id="open" class="main">Открыть дверь</button><button id="refuse">Не открывать</button></div></div>
+<div id="panel" hidden></div><div id="scare" hidden></div>
+<div id="over"><div></div></div>
+<script src="../shell.js" data-game="glazok" data-focus=".obj" data-layers="#peep" data-tone="41"></script><script src="game.js"></script><script src="art.js"></script><script src="ui.js"></script></body></html>
