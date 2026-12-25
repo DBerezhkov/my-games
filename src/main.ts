@@ -22,6 +22,7 @@ import { Journal } from './journal'
 import { LAB } from './rooms/lab'
 import { CLUES, clue } from './rooms/clues'
 import { Tape } from './tape'
+import { Touch } from './touch'
 
 const $ = (id: string) => document.getElementById(id)!
 const KEY = 'minuta-do-vyhoda', CFG = KEY + '-cfg'
@@ -70,7 +71,7 @@ let yaw = 0, pitch = 0, duck = false
 const held = (...k: string[]) => k.some(c => down.has(c) && !stale.has(c))
 const input = (): Input => ({
   mx: +held('KeyD', 'ArrowRight') - +held('KeyA', 'ArrowLeft'), mf: +held('KeyW', 'ArrowUp') - +held('KeyS', 'ArrowDown'),
-  run: held('ShiftLeft', 'ShiftRight'), crouch: cfg.toggle ? duck : held('ControlLeft', 'ControlRight', 'KeyC'), jump: held('Space'), use: held('KeyE'), yaw, pitch,
+  run: held('ShiftLeft', 'ShiftRight'), crouch: cfg.toggle || touch.on ? duck : held('ControlLeft', 'ControlRight', 'KeyC'), jump: held('Space'), use: held('KeyE'), yaw, pitch,
 })
 addEventListener('keydown', e => {
   if (mode === 'replay') { if (!e.repeat && ['Escape', 'KeyV', 'Space', 'Enter'].includes(e.code)) { e.preventDefault(); endReplay(false) } return }
@@ -85,20 +86,28 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyR' && !core.won) core.respawn()
   if (panel()) { const was = devOn; devKey(e.code); if (was || devOn) core.cheat = true }
 })
+const touch = new Touch({
+  press: c => { if (!down.has(c)) { down.add(c); stale.delete(c) } }, release: c => { down.delete(c); stale.delete(c) }, duck: () => { duck = !duck }, pause: () => { if (mode === 'play' && !core.won) pause() },
+  look: (dx, dy) => { if (demo > 0) return; yaw -= dx * 0.005 * cfg.sens; pitch = Math.max(-1.54, Math.min(1.54, pitch - dy * 0.005 * cfg.sens)) },
+})
+$('ui').before(touch.root)
 addEventListener('keyup', e => { down.delete(e.code); stale.delete(e.code) })
 addEventListener('mousemove', e => {
   if (mode !== 'play' || document.pointerLockElement !== renderer.domElement || demo > 0) return
   if (Math.abs(e.movementX) > 400 || Math.abs(e.movementY) > 400) return // браузер иногда шлёт рывок при захвате
   yaw -= e.movementX * 0.0022 * cfg.sens; pitch = Math.max(-1.54, Math.min(1.54, pitch - e.movementY * 0.0022 * cfg.sens))
 })
-document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement !== renderer.domElement && mode === 'play' && !core.won) pause() })
+document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement !== renderer.domElement && !touch.on && mode === 'play' && !core.won) pause() })
+// на телефоне «назад» выводит из полного экрана, а свёрнутый браузер не всегда шлёт blur
+document.addEventListener('fullscreenchange', () => { if (touch.on && !document.fullscreenElement && mode === 'play' && !core.won) pause() })
+document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play' && !core.won) pause() })
 addEventListener('blur', () => { if (mode === 'play' && !core.won) pause() })
-renderer.domElement.addEventListener('click', () => { if (mode === 'play') lock() })
+renderer.domElement.addEventListener('click', () => { if (mode === 'play') lock(); else if (mode === 'replay' && touch.on && !clip) endReplay(false) })
 // в браузере Ctrl+W закрывает вкладку, а это «присед и вперёд»: на весь экран сочетание можно забрать себе
 type KB = { keyboard?: { lock?: (k: string[]) => Promise<void> } }
-function full() { if (!document.fullscreenElement && cfg.full) document.documentElement.requestFullscreen?.().then(() => (navigator as KB).keyboard?.lock?.(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyR', 'KeyE', 'KeyC', 'ControlLeft', 'ControlRight', 'Space'])).catch(() => { /* останемся в окне */ }) }
+function full() { if (!document.fullscreenElement && cfg.full) document.documentElement.requestFullscreen?.().then(() => touch.on ? (window.screen.orientation as { lock?: (o: string) => Promise<void> } | undefined)?.lock?.('landscape') : (navigator as KB).keyboard?.lock?.(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyR', 'KeyE', 'KeyC', 'ControlLeft', 'ControlRight', 'Space'])).catch(() => { /* останемся в окне */ }) }
 addEventListener('beforeunload', e => { if (mode === 'play') e.preventDefault() }); addEventListener('pagehide', () => { if (mode === 'play') note('выход') })
-function lock() { const p = renderer.domElement.requestPointerLock() as unknown as Promise<void> | undefined; p?.catch?.(() => { /* клик по сцене захватит мышь ещё раз */ }) }
+function lock() { if (touch.on) return; const p = renderer.domElement.requestPointerLock?.() as unknown as Promise<void> | undefined; p?.catch?.(() => { /* клик по сцене захватит мышь ещё раз */ }) }
 
 core.onSave = s => write(game.key, s)
 function pick(g: typeof game) { game = g; save = g.save; core.levels = g.levels; core.save = save; core.won = false }
@@ -120,7 +129,7 @@ core.onPass = (n, time, fails) => {
   note('победа', { sec: Math.round(time * 10) / 10 }); if (roomy() && !isLab() && tape?.ok) lastTape = tape; tape = null
   if (isDay()) { const d = day, first = !days[d]; if (first) { days[d] = [Math.round(time * 100) / 100, fails, 0]; write(daysKey(), days) } after = () => dayBoard(d, first ? 'Зачёт!' : 'Тренировка окончена', [time, fails, 0]); return }
   if (!isRooms() || !nick) return
-  const again = lastTape && lastTape.room === n && lastTape.takes.length > 1 ? '. V: посмотреть все попытки разом' : ''
+  const again = lastTape && lastTape.room === n && lastTape.takes.length > 1 ? touch.on ? '. Все попытки разом: в паузе' : '. V: посмотреть все попытки разом' : ''
   if (core.cheat) { passed = `\nКомната ${n} пройдена. Тренировка, без зачёта${again}`; return }
   merge(runs, { [n]: [time, fails, helped ? 1 : 0, fails, track(n)] }, old); write(runsKey(), runs); write(oldKey(), old); passed = `\nКомната ${n} пройдена за ${clock(time)}, дублей ${fails}${again}`; bye = cfg.talk ? talk.pass(n, fails) : null; void board(true)
 }
@@ -165,7 +174,7 @@ core.onLevel = (l, again) => {
   if (!again) { hits.clear(); helpAt = 0; helped = false; sayT = 0; if (cfg.tips && helpOk()) { helpAt = 1; helped = true } }
   if (isRooms() && !again) { say(bye ?? (mode === 'play' && cfg.talk ? talk.enter(n) : null)); bye = null } if (roomy() && !again) { const h = isRooms() ? heading(n) : ''; $('num').textContent = `${num(l.def.n)}  ${l.def.title}${h}${passed}`; numT = passed || h ? 6 : 3; passed = '' } stage(l)
   if (!again && mode === 'play') note('вход')
-  yaw = core.player.yaw; pitch = 0; duck = false; for (const k of down) stale.add(k)
+  yaw = core.player.yaw; pitch = 0; duck = false; touch.rest(); for (const k of down) stale.add(k)
 }
 let shake = 0
 core.sound.onBoom = p => { if (!cfg.calm) shake = Math.max(shake, 0.05 * Math.max(0, 1 - p.distanceTo(core.player.pos) / 14)) }
@@ -226,7 +235,7 @@ function field(cell: (n: number) => { cls: string; note?: string; info: string; 
   ROOMS.forEach(l => { if (l.n % PER === 1) g.append(el('span', 'chap', CHAPTERS[chapterOf(l.n)])); const c = cell(l.n), q = el('button', `cell ${c.cls}${isBoss(l.n) ? ' boss' : ''}`, String(l.n)); if (c.note) q.append(el('small', '', c.note)); q.onmouseenter = q.onfocus = () => { info.textContent = c.info }; q.setAttribute('aria-label', c.info); if (c.go) q.onclick = c.go; else q.setAttribute('aria-disabled', 'true'); g.append(q) })
   g.onmouseleave = () => { info.textContent = hint }; w.append(info, g); return w
 }
-function play() { mode = 'play'; trail.clear(); home = false; fps = 60; slowT = 0; ui.classList.remove('on'); down.clear(); stale.clear(); core.sound.start(); core.sound.suspend(false); core.sound.setVolume(cfg.vol); last = performance.now(); full(); lock() }
+function play() { mode = 'play'; trail.clear(); home = false; fps = 60; slowT = 0; ui.classList.remove('on'); touch.clear(); down.clear(); stale.clear(); core.sound.start(); core.sound.suspend(false); core.sound.setVolume(cfg.vol); last = performance.now(); full(); lock() }
 function pause() { mode = 'menu'; keepDay(); down.clear(); core.sound.suspend(true); write(game.key, core.save); pauseMenu() }
 function startAt(n: number, cp = 0) { core.won = false; core.load(n, cp); play() }
 const helpItem = (): Item[] => helpOk() ? [[helpAt < clues().length ? 'Намёк' : helpAt === clues().length ? 'Подробное решение' : 'Убрать решение', () => { help(); play() }, 'F2 во время игры']] : []
@@ -337,13 +346,13 @@ function settings(back: () => void) {
     i.oninput = () => { cfg[k] = +i.value; if (k === 'scale') auto = 1; o.textContent = f(cfg[k]); write(CFG, cfg); apply() }; l.append(t, i, o); g.append(l)
   }
   const flag = (t: string, k: 'calm' | 'toggle' | 'full' | 'talk' | 'subs' | 'tips' | 'journal') => { const l = document.createElement('label'), i = document.createElement('input'); i.type = 'checkbox'; i.checked = cfg[k]; i.onchange = () => { cfg[k] = i.checked; duck = false; write(CFG, cfg) }; l.append(t, i); g.append(l) }
-  row('Чувствительность мыши', 'sens', 0.2, 3, 0.05, v => v.toFixed(2)); row('Поле зрения', 'fov', 55, 100, 1, v => String(v)); row('Громкость', 'vol', 0, 1, 0.05, v => Math.round(v * 100) + '%'); row('Музыка', 'music', 0, 1, 0.05, v => v ? Math.round(v * 100) + '%' : 'нет'); row('Громкость ведущего', 'voice', 0, 1, 0.05, v => v ? Math.round(v * 100) + '%' : 'нет'); row('Чёткость картинки', 'scale', 0.5, 1.5, 0.1, v => v.toFixed(1))
+  row(touch.on ? 'Чувствительность взгляда' : 'Чувствительность мыши', 'sens', 0.2, 3, 0.05, v => v.toFixed(2)); row('Поле зрения', 'fov', 55, 100, 1, v => String(v)); row('Громкость', 'vol', 0, 1, 0.05, v => Math.round(v * 100) + '%'); row('Музыка', 'music', 0, 1, 0.05, v => v ? Math.round(v * 100) + '%' : 'нет'); row('Громкость ведущего', 'voice', 0, 1, 0.05, v => v ? Math.round(v * 100) + '%' : 'нет'); row('Чёткость картинки', 'scale', 0.5, 1.5, 0.1, v => v.toFixed(1))
   flag('Ведущий', 'talk'); flag('Субтитры ведущего', 'subs'); if (dev) flag('Намёк сразу при входе', 'tips'); flag('Меньше тряски', 'calm'); flag('Присед переключением', 'toggle'); flag('Во весь экран', 'full'); flag('Журнал для теста', 'journal')
   show('Настройки', 'Сохраняются сразу', [['Назад', back], ...(isRooms() ? godItem(() => settings(back)) : []), ...(dev && back === mainMenu ? [['Сцены для проверки', labs, 'пробные трюки'] as Item] : []), ...(journal.notes.length ? [['Скачать журнал', () => journal.save(), `записей: ${journal.notes.length}`], ['Очистить журнал', () => { journal.clear(); settings(back) }]] as Item[] : []), ...(isRooms() || isDay() ? [] : [['Стереть прогресс', () => erase(() => settings(back))] as Item])], g)
 }
 function credits() {
   if (!core.won) return
-  mode = 'menu'; document.exitPointerLock(); core.sound.suspend(true); const s = save.stats
+  mode = 'menu'; document.exitPointerLock?.(); core.sound.suspend(true); const s = save.stats
   show('Смена окончена', `Время: ${min(s.time)}. Дублей: ${s.deaths}. Лучший отрезок без брака: ${min(s.best)}.`, [['Новая смена', () => { save.stats = newSave().stats; startAt(1) }], [isRooms() ? 'Комнаты' : 'Павильоны', () => floors(credits)], ...(isRooms() ? [['Рейтинг', () => rating(credits)] as Item] : []), ['В главное меню', () => { core.won = false; core.load(1); mainMenu() }]])
 }
 /** авточёткость: меньше 50 кадров полторы секунды подряд - рисуем мельче, до половины. Подобранное помним, при следующем запуске пробуем на ступень чётче */
@@ -366,7 +375,7 @@ function lights(dt: number) {
 let last = performance.now(), acc = 0, stepAt = 0, fps = 60, demo = 0
 const look = new THREE.Vector3(), ear = new THREE.Vector3()
 function frame(now: number) {
-  requestAnimationFrame(frame)
+  requestAnimationFrame(frame); touch.draw(mode === 'play', duck, !!(sceneHint || core.useTarget?.hint))
   if (mode === 'menu' && home) { last = now; return }
   if (mode === 'menu' && now - last < 200) return // под меню картинка стоит, хватит пяти кадров в секунду
   const dt = Math.min(0.1, (now - last) / 1000); last = now
@@ -407,7 +416,7 @@ function replayFrame(r: Replay, dt: number, now: number) {
   const on = r.tick(dt); level.render(1); for (const f of level.frames) f(dt); r.camera(camera, dt); shake *= Math.exp(-dt * 9); if (shake > 0.001) camera.position.y += Math.sin(now * 0.09) * shake
   const all = r.tape.total, big = r.done ? all > 1 ? `Дошёл с ${all}-й попытки` : 'С первого раза' : `Живых: ${r.alive}`
   lights(dt); shade(); animateLava(level.time); core.sound.listener(r.core.player.pos, camera.getWorldDirection(look)); renderer.render(scene, camera); clip?.frame(renderer.domElement, replayTitle(r.tape), big)
-  for (const k of ['use', 'dot', 'tip']) $(k).style.display = 'none'; for (const k of ['blood', 'why', 'say']) $(k).style.opacity = '0'; $('count').textContent = clip ? 'Идёт запись, не закрывай вкладку' : 'Esc: хватит'; $('num').textContent = `${replayTitle(r.tape)}\n${big}`; $('num').style.opacity = '1'; numT = 0
+  for (const k of ['use', 'dot', 'tip']) $(k).style.display = 'none'; for (const k of ['blood', 'why', 'say']) $(k).style.opacity = '0'; $('count').textContent = clip ? 'Идёт запись, не закрывай вкладку' : touch.on ? 'Коснись экрана: хватит' : 'Esc: хватит'; $('num').textContent = `${replayTitle(r.tape)}\n${big}`; $('num').style.opacity = '1'; numT = 0
   if (!on) endReplay(true)
 }
 
