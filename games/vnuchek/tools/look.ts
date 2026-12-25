@@ -1,27 +1,22 @@
-/** Пробный вид комнат без браузера: луч на пиксель по тем же граням и тому же свету. запуск: tools/look.sh <папка> */
-import { readFileSync, writeFileSync } from 'node:fs'
-import { bake, pack } from '../src/view/bake'
-const dir = process.env.LOOK_DIR!, N = 128, tex = new Map<string, Uint8Array>()
-const bin = new Uint8Array(readFileSync(dir + '/tex.bin')); (JSON.parse(readFileSync(dir + '/tex.json', 'utf8')) as string[]).forEach((n, i) => tex.set(n, bin.subarray(i * N * N * 3, (i + 1) * N * N * 3)))
-const FLAT: Record<string, number[]> = { black: [12, 12, 12], brass: [120, 90, 40], void: [0, 0, 0], darkwater: [20, 26, 22] }
-const a = pack(); await bake(a, () => {}, 1e9); const W = 340, H = 204
-const V: [string, number[], number[]][] = JSON.parse(process.env.LOOK_VIEWS || '0') || [
-  ['комната', [19.6, 4.6, 17.6], [25, 3.8, 13.5]], ['коридор', [17.6, 4.6, 18.4], [17.2, 4.2, 9]], ['детская', [14.4, 4.6, 16.8], [8.6, 3.8, 14]], ['прихожая', [17.9, 1.6, 18.3], [16.6, 1.2, 9]], ['зал', [14.4, 1.6, 18.2], [9.6, 0.8, 13]],
-  ['кухня', [19.8, 1.6, 17.9], [24.5, 0.8, 13]], ['спальня', [14.3, 1.6, 7.6], [8.6, 1, 10]], ['погреб', [14.2, -1.4, 15.6], [21, -2, 17]], ['двор', [17.5, 1.6, 30], [16.5, 2.6, 18]], ['сарай', [6.4, 1.6, 22], [2, 1, 21.6]], ['баня', [28.8, 1.6, 12.6], [32.5, 0.9, 10.6]], ['кабинет', [19.6, 4.6, 7.6], [25, 3.7, 8.4]]]
-const lin = (v: number) => (v / 255) ** 2.2, aces = (x: number) => Math.min(1, (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14)) ** (1 / 2.2)
-const sheet = Buffer.alloc(W * 4 * H * 3 * 3)
-V.slice(0, 12).forEach(([, o, t], n) => {
-  const f = [t[0] - o[0], t[1] - o[1], t[2] - o[2]], l = Math.hypot(...f); f.forEach((_, i) => { f[i] /= l }); const rl = Math.hypot(f[0], f[2]), r = [-f[2] / rl, 0, f[0] / rl], u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]], k = Math.tan(36 * Math.PI / 180), Q = a.quads.filter(q => { const e = [0, 1, 2].map(i => o[i] - q.o[i]); if (e[0] * q.n[0] + e[1] * q.n[1] + e[2] * q.n[2] <= 0) return false; const c = [0, 1, 2].map(i => q.o[i] + q.u[i] / 2 + q.v[i] / 2 - o[i]), R = Math.hypot(q.w, q.h) / 2; return c[0] * f[0] + c[1] * f[1] + c[2] * f[2] > -R && Math.hypot(...c) - R < 30 && (o[1] < 0) === (q.l === 0) })
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const px = (x / W * 2 - 1) * k * W / H, py = (1 - y / H * 2) * k, d = [0, 1, 2].map(i => f[i] + r[i] * px + u[i] * py); let best = 40, hit: { q: (typeof a.quads)[0]; s: number; t: number } | null = null
-    for (const q of Q) { const dn = d[0] * q.n[0] + d[1] * q.n[1] + d[2] * q.n[2]; if (dn > -1e-6) continue; const e = [q.o[0] - o[0], q.o[1] - o[1], q.o[2] - o[2]], tt = (e[0] * q.n[0] + e[1] * q.n[1] + e[2] * q.n[2]) / dn; if (tt < 0.05 || tt >= best) continue; const p = [d[0] * tt - e[0], d[1] * tt - e[1], d[2] * tt - e[2]], s = (p[0] * q.u[0] + p[1] * q.u[1] + p[2] * q.u[2]) / q.w / q.w, v = (p[0] * q.v[0] + p[1] * q.v[1] + p[2] * q.v[2]) / q.h / q.h; if (s < 0 || s > 1 || v < 0 || v > 1) continue; best = tt; hit = { q, s, t: v } }
-    let c = [0.004, 0.005, 0.009]
-    if (hit) {
-      const { q, s, t } = hit, fx = s * (q.cw - 1), fy = t * (q.ch - 1), x0 = Math.floor(fx), y0 = Math.floor(fy), L = [0, 0, 0]; for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const w = (dx ? fx - x0 : 1 - fx + x0) * (dy ? fy - y0 : 1 - fy + y0), i = ((q.cy + Math.min(q.ch - 1, y0 + dy)) * a.w + q.cx + Math.min(q.cw - 1, x0 + dx)) * 4; for (let m = 0; m < 3; m++) L[m] += a.data[i + m] * w }
-      const P = [o[0] + d[0] * best, o[1] + d[1] * best, o[2] + d[2] * best], U = q.fit ? s : Math.abs(q.n[0]) > 0.7 ? P[2] / 2 : P[0] / 2, VV = q.fit ? t : Math.abs(q.n[1]) > 0.5 ? P[2] / 2 : -P[1] / 2, T = tex.get(q.m), ti = (((Math.floor(VV * N) % N) + N) % N * N + ((Math.floor(U * N) % N) + N) % N) * 3, al = T ? [T[ti], T[ti + 1], T[ti + 2]] : FLAT[q.m] ?? [255, 0, 255]; const fog = Math.exp(-((best * 0.05) ** 2)); c = c.map((b, i) => lin(al[i]) * L[i] * fog + b * (1 - fog))
-    }
-    const i = ((Math.floor(n / 4) * H + y) * W * 4 + (n % 4) * W + x) * 3; for (let m = 0; m < 3; m++) sheet[i + m] = aces(c[m] * 1.6 * 0.6) * 255
-  }
-})
-writeFileSync(dir + '/look.ppm', Buffer.concat([Buffer.from(`P6 ${W * 4} ${H * 3} 255\n`), sheet]))
-process.exit(0)
+/** Пробный вид без браузера: настоящая сцена игры в программном растеризаторе.
+ *  LOOK_OUT=файл.png [LOOK_W=480 LOOK_COLS=3] LOOK_VIEWS='[{"l":1,"from":[x,y,z],"to":[x,y,z],"torch":1}]' npx vite-node tools/look.ts
+ *  Без LOOK_VIEWS - по кадру на комнату. {"thing":["sofa","tv"]} - вещи по одной на сером фоне. LOOK_FAST=1 - без расчёта света */
+import { readFileSync, readdirSync } from 'node:fs'
+import * as THREE from 'three'
+import { readThings } from '../../../shared/things'
+import { draw, image, sheet } from '../../../tools/raster'
+import { bake, pack, place } from '../src/view/bake'
+import { View } from '../src/view/scene'
+import { doors, LY } from '../src/sim/map'
+interface V { l?: number; from?: number[]; to?: number[]; torch?: number; thing?: string; bright?: number }
+const G = globalThis as any, pen: any = new Proxy(function () {}, { get: (_, k) => k === 'data' ? new Uint8ClampedArray(16384) : k === Symbol.toPrimitive ? () => 1 : pen, apply: () => pen, set: () => true }); G.devicePixelRatio = 1; G.document = { createElement: () => ({ getContext: () => pen, width: 1, height: 1 }) }
+const w = +(process.env.LOOK_W ?? 480), h = Math.round(w * 0.6), T = readThings(new Uint8Array(readFileSync(process.env.THINGS ?? 'public/things.bin')).buffer), v = new View({} as never, { shadowMap: {}, setPixelRatio() {}, setSize() {}, render() {} } as never) as any
+v.things = T; for (const f of readdirSync('public/tex')) v.tex[f.slice(0, -5)] = await image(f, 'public/tex/' + f)
+const rooms: V[] = [{ l: 2, from: [19.6, 4.6, 17.6], to: [25, 3.8, 13.5] }, { l: 2, from: [17.6, 4.6, 18.4], to: [17.2, 4.2, 9] }, { l: 2, from: [14.4, 4.6, 16.8], to: [8.6, 3.6, 14] }, { l: 2, from: [9, 4.6, 11.5], to: [13, 3.6, 6.5] }, { l: 2, from: [19.6, 4.6, 7.6], to: [25, 3.7, 8.4] }, { l: 1, from: [17.9, 1.6, 18.3], to: [16.6, 1.2, 9] }, { l: 1, from: [17, 1.6, 12.6], to: [18.6, 0.9, 17] }, { l: 1, from: [14.4, 1.6, 18.2], to: [9.6, 0.8, 13] }, { l: 1, from: [9.2, 1.6, 13], to: [12, 0.8, 18.5] }, { l: 1, from: [19.8, 1.6, 17.9], to: [24.5, 0.8, 13] }, { l: 1, from: [24, 1.6, 12.8], to: [21, 0.8, 18.5] }, { l: 1, from: [14.3, 1.6, 7.6], to: [8.6, 1, 10] }, { l: 1, from: [19.5, 1.6, 7], to: [21.5, 0.4, 11.5] }, { l: 1, from: [23, 1.6, 6.8], to: [25.7, 1, 10] }, { l: 0, from: [14.2, -1.4, 15.6], to: [21, -2, 17] }, { l: 0, from: [21, -1.4, 14], to: [17, -2.4, 9.8] }, { l: 1, from: [17.5, 1.6, 30], to: [16.5, 2.6, 18] }, { l: 1, from: [25, 1.6, 21.5], to: [30, 0.8, 26] }, { l: 1, from: [6.4, 1.6, 22], to: [2, 1, 21.6] }, { l: 1, from: [28.8, 1.6, 12.6], to: [32.5, 0.9, 10.6] }, { l: 1, from: [6.6, 1.6, 12], to: [3.6, 0.6, 7] }]
+const views: V[] = process.env.LOOK_VIEWS ? JSON.parse(process.env.LOOK_VIEWS) : rooms, tiles: Buffer[] = [], cam = new THREE.PerspectiveCamera(70, w / h, 0.05, 90); let built = false
+for (const q of views) {
+  if (q.thing) { const g = v.thing(q.thing), s = new THREE.Scene(); s.add(g); s.updateMatrixWorld(true); g.traverse((o: any) => { if (o.isMesh) { o.material = o.material.clone(); o.material.lightMap = { image: { width: 1, data: [0.22, 0.24, 0.28] } } } }); const b = new THREE.Box3().setFromObject(g), c = b.getCenter(new THREE.Vector3()), r = b.getSize(new THREE.Vector3()).length() / 2, k = new THREE.PerspectiveCamera(30, w / h, 0.01, 90); k.position.copy(c).add(new THREE.Vector3(0.55, 0.45, 1).normalize().multiplyScalar(r / Math.sin(0.23))); k.lookAt(c); const l = new THREE.PointLight(0xfff0dc, 5 * r * r, r * 30, 2); l.position.copy(k.position).add(new THREE.Vector3(-r * 1.5, r * 1.5, 0)); l.intensity = 2.2 * l.position.distanceToSquared(c) * Math.PI * 0.5; s.add(l); tiles.push(draw(s, k, w, h, [l], 0, 0.75)); continue }
+  if (!built) { built = true; const a = pack(); a.things = place(T); const t = Date.now(); for (const [k, f] of [['дом 1', (g: any) => g.l === 1 && g.cell < 2], ['дом 2', (g: any) => g.l === 2], ['погреб', (g: any) => !g.l], ['двор', (g: any) => g.cell === 2]] as const) console.log(k, a.things.filter(f).reduce((s, g) => s + g.idx.length / 3, 0)); console.log('вещи:', a.things.length, 'сеток,', a.things.reduce((s, g) => s + g.idx.length / 3, 0), 'треугольников,', a.things.reduce((s, g) => s + g.glow.length / 3, 0), 'точек'); if (!process.env.LOOK_FAST) await bake(a, () => {}, 1e9); console.log('свет', Date.now() - t, 'мс'); v.build(a); v.traps.forEach((t: any) => { t.g.visible = false }); v.items.forEach((t: any) => { t.g.visible = false }); v.planks.visible = false }
+  const l = q.l!; v.lvl[0].visible = l === 0; v.lvl[1].visible = l > 0; v.lvl[2].visible = l > 0; cam.position.set(...q.from as [number, number, number]); cam.lookAt(...q.to as [number, number, number]); v.snow.visible = false; v.cam.position.copy(cam.position); v.cam.quaternion.copy(cam.quaternion); v.torch.intensity = q.torch ? 26 : 0; tiles.push(draw(v.scene, cam, w, h, [v.torch, v.me], 0.05, 1.05 * (q.bright ?? 1)))
+}
+void doors; void LY; await sheet(tiles, w, h, Math.min(tiles.length, +(process.env.LOOK_COLS ?? 3)), process.env.LOOK_OUT!); process.exit(0)

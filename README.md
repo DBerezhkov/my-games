@@ -36,6 +36,24 @@ npm start             сервер на готовой сборке
 5. Число игр в `tests/server.test.ts` и `tests/progress.test.ts`.
 6. Прогресс: если ключ в `localStorage` не равен имени игры, вписать его в `own` в `server/progress.ts`.
 
+## Картинки и 3D-вещи
+
+Так сделано наполнение «Нутра» и «Внучка». Порядок: картинка, текстура, вещь.
+
+| Файл | Что делает |
+|---|---|
+| `tools/draw.py` | рисует текстуры через Codex по списку `games/<игра>/tools/draw.json`. Исходники кладёт в `sources/tex/<игра>`, в git их нет |
+| `tools/tex.py` | из исходников делает `public/tex/*.webp`, 512 px, со сшитыми краями |
+| `tools/kit3d.py` | набор для лепки в Blender. Сами вещи описаны в `games/<игра>/tools/things.py`, результат в `public/things.bin` |
+| `shared/things.ts` | читает `things.bin` в игре |
+| `tools/raster.ts` | кадры без браузера, его берёт `games/<игра>/tools/look.ts` |
+
+```
+python3 tools/draw.py games/nutro/tools/draw.json
+python3 tools/tex.py nutro
+cd games/nutro && tools/blender.sh tools/things.py
+```
+
 ## Прогресс в Postgres
 
 Есть `DATABASE_URL` - всё лежит в базе. Нет - как раньше: в браузере и в папке `data`.

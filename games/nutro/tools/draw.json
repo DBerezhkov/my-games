@@ -1,0 +1,14 @@
+{
+ "style": "Seamless tileable texture: left edge continues into right edge, top into bottom. Flat orthographic front view, no perspective, no frame, no border, no objects, no text. Even diffuse lighting, no cast light, no vignette, no big unique marks that would reveal repetition. Photorealistic high-detail material scan. Dark, muted, natural cave colours.",
+ "items": {
+  "flow": "flowstone cave formation, smooth wet calcite with vertical drips and ripples, beige-grey",
+  "wood": "very old mine timber, dark rotten wood, deep cracks, vertical grain, damp",
+  "iron": "heavily rusted iron plate, flaking orange-brown rust, pits, dark patches",
+  "bone": "old human bone surface, yellowed, porous, thin cracks, dirt in the pores",
+  "cloth": "dirty coarse burlap sackcloth, visible weave, dark stains, frayed threads",
+  "hide": "raw animal hide with sparse dirty matted fur, brown-grey",
+  "rope": "old hemp rope strands running strictly vertically, tightly laid side by side, dirty, frayed fibres",
+  "crate": "OBJECT: side of an old 1930s wooden explosives crate made of four horizontal planks with iron corner straps, a faded red stencilled skull and crossbones in the middle, no text, filling the whole square image edge to edge, perfectly flat front view, even lighting, no background visible",
+  "drawing": "OBJECT: primitive charcoal and ochre cave drawing on a pure white background: many thin eyeless human figures standing in a row holding hands under a huge black sun, rough finger strokes, no text"
+ }
+}

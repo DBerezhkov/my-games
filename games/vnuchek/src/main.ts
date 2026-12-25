@@ -4,7 +4,7 @@ import './style.css'
 import { Diff, DIFF, End, Ev, Game, NAMES, noInput, Save } from './sim/game'
 import { floorY, hides, inStair, LY, NOTES, outside, ROCK, TV } from './sim/map'
 import { Touch } from './touch'
-import { bake, pack } from './view/bake'
+import { bake, pack, place } from './view/bake'
 import { Audio3, LINES } from './view/audio'
 import { GrannyView } from './view/granny'
 import { stitch } from './view/art'
@@ -156,7 +156,7 @@ async function boot() {
   h('<div class="load"><p>Метёт</p><b><i></i></b></div>'); const bar = ui.querySelector('i')!, w = [0, 0, 0], put = (i: number, k: number) => { w[i] = k; bar.style.width = (w[0] * 25 + w[1] * 25 + w[2] * 50) + '%' }
   try { view = new View($('c') as HTMLCanvasElement) } catch (e) { console.error(e); h('<div class="load"><p>Браузер не смог включить 3D (WebGL 2). Включите аппаратное ускорение в настройках браузера или откройте игру в Chrome или Firefox.</p></div>'); return }
   try {
-    view.granny = new GrannyView(); const a = pack(); await Promise.all([document.fonts?.load?.('900 25px "Onest Variable"', 'ВНУЧЕК'), document.fonts?.load?.('40px "Bad Script"', '0123456789'), view.load(k => put(0, k)), view.granny.load('granny.glb'), snd.load(k => put(1, k)), bake(a, k => { put(2, k); return new Promise<void>(r => setTimeout(r)) })])
+    view.granny = new GrannyView(); const a = pack(); await view.loadThings(); a.things = place(view.things); await Promise.all([document.fonts?.load?.('900 25px "Onest Variable"', 'ВНУЧЕК'), document.fonts?.load?.('40px "Bad Script"', '0123456789'), view.load(k => put(0, k)), view.granny.load('granny.glb'), snd.load(k => put(1, k)), bake(a, k => { put(2, k); return new Promise<void>(r => setTimeout(r)) })])
     view.scene.add(view.granny.root); view.build(a); apply(); requestAnimationFrame(t => { last = t; loop(t) }); menu()
   } catch (e) { console.error(e); h('<div class="load"><p>Не загрузилось. Проверьте, что игра открыта через ./start.sh, и обновите страницу.</p></div>') }
 }

@@ -2,9 +2,9 @@ import * as THREE from 'three'
 import { FIRE, floorY, lights, noise, roofY, W, wallAt } from '../sim/map'
 /** Камень как объёмная сетка: поле "воздух / камень" -> поверхность (surface nets), куски по 16 м */
 const ST = 0.3, Y0 = -3.6, NY = 42, NG = Math.floor(W / ST)
-export interface Geo { pos: number[]; nor: number[]; col: number[]; uv: number[]; uv1: number[] }
+export interface Geo { pos: number[]; nor: number[]; col: number[]; uv: number[]; uv1: number[]; idx?: number[] }
 export const geo = (): Geo => ({ pos: [], nor: [], col: [], uv: [], uv1: [] })
-export const toMesh = (g: Geo, m: THREE.Material) => { const b = new THREE.BufferGeometry(); for (const [n, a, k] of [['position', g.pos, 3], ['normal', g.nor, 3], ['color', g.col, 3], ['uv', g.uv, 2], ['uv1', g.uv1, 2]] as [string, number[], number][]) b.setAttribute(n, new THREE.BufferAttribute(new Float32Array(a), k)); b.computeBoundingSphere(); return new THREE.Mesh(b, m) }
+export const toMesh = (g: Geo, m: THREE.Material) => { const b = new THREE.BufferGeometry(); for (const [n, a, k] of [['position', g.pos, 3], ['normal', g.nor, 3], ['color', g.col, 3], ['uv', g.uv, 2], ['uv1', g.uv1, 2]] as [string, number[], number][]) b.setAttribute(n, new THREE.BufferAttribute(new Float32Array(a), k)); if (g.idx) b.setIndex(g.idx); b.computeBoundingSphere(); return new THREE.Mesh(b, m) }
 const n3 = (x: number, y: number, z: number) => (noise(x + y * 0.7, z - y * 0.4) + noise(z + 31 - y * 0.5, y * 1.1 + x * 0.6)) * 0.5
 /** свет лежит картой сверху: нижняя половина для пола, верхняя для свода */
 export const lightUV = (x: number, z: number, up: boolean): [number, number] => [x / W, z / W * 0.5 + (up ? 0.5 : 0)]

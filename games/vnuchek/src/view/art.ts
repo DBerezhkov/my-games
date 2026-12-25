@@ -1,8 +1,6 @@
 import * as THREE from 'three'
 function cv(w: number, h: number, f: (g: CanvasRenderingContext2D) => void) { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')!); return c }
 const tex = (c: HTMLCanvasElement) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t }
-export const dialArt = () => tex(cv(128, 128, g => { g.fillStyle = '#cdbf98'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#1c140c'; g.font = 'bold 15px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; for (let i = 1; i < 13; i++) { const a = i * Math.PI / 6; g.fillText(['', 'I', 'II', 'III', 'IIII', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'][i], 64 + Math.sin(a) * 50, 64 - Math.cos(a) * 50) } }))
-export const iconArt = () => tex(cv(96, 128, g => { g.fillStyle = '#5a3c14'; g.fillRect(0, 0, 96, 128); g.fillStyle = '#8a6420'; g.fillRect(8, 8, 80, 112); g.fillStyle = '#b8892c'; g.beginPath(); g.arc(48, 48, 30, 0, 7); g.fill(); g.fillStyle = '#3a1410'; g.beginPath(); g.ellipse(48, 104, 34, 40, 0, Math.PI, 0); g.fill(); g.fillStyle = '#4c3018'; g.beginPath(); g.ellipse(48, 50, 15, 20, 0, 0, 7); g.fill() }))
 export const noteArt = (i: number) => tex(cv(128, 176, g => { g.fillStyle = ['#cbbd98', '#d4cfc0', '#b9a37c', '#c9c6b4', '#a8a290', '#8c6a42'][i]; g.fillRect(0, 0, 128, 176); g.strokeStyle = 'rgba(30,24,50,.75)'; g.lineWidth = 1.5; for (let y = 22; y < 160; y += 11) { g.beginPath(); for (let x = 12; x < 112 - (y * 7 + i * 13) % 34; x += 3) g.lineTo(x, y + Math.sin(x * 1.3 + y) * 2.2); g.stroke() } }))
 /** рисунок мелками: номер в углу, большая цифра и картинка из жизни дома */
 export function crayon(i: number, digit: string) {

@@ -1,0 +1,23 @@
+{
+ "style": "Seamless tileable texture: left edge continues into right edge, top into bottom. Flat orthographic front view, no perspective, no frame, no border, no objects, no text. Even diffuse lighting, no cast light, no vignette, no big unique marks that would reveal repetition. Photorealistic high-detail material scan.",
+ "items": {
+  "oak": "dark varnished old oak furniture veneer, straight vertical grain, fine scratches, worn varnish, warm reddish brown, no board gaps",
+  "pine": "single wide old unpainted pine board surface, straight vertical grain, a few knots, yellow-grey, worn, no board gaps",
+  "iron": "old dark iron sheet, scratched, patches of rust, worn grey paint",
+  "enamel": "old white enamel surface of a bathtub, slightly yellowed, very fine cracks, faint rust stains, small chips",
+  "cloth": "old washed white linen cloth, visible weave, soft folds, faint yellow stains",
+  "velour": "worn dark red-brown velour upholstery fabric with a subtle woven pattern, faded, a bit greasy",
+  "patch": "old patchwork quilt of small square calico patches, exactly eight by eight patches, muted reds, blues, ochres, visible stitches",
+  "wool": "grey-brown sheepskin fur, dense curls, seen from above, old and dirty",
+  "lumps": "heap of black coal lumps seen from above, matte with small shiny facets, filling the whole image",
+  "bark": "old apple tree bark, dark grey-brown, vertical cracks, a little lichen",
+  "stovetile": "white-blue glazed tiles of an old Russian stove, exactly four by four square tiles, simple hand-painted blue flowers, cracks, soot in the joints",
+  "icon": "OBJECT: an old dark village religious icon painted on a wooden board, a hooded saint with a gold halo, soot-darkened, cracked varnish, filling the whole square image edge to edge, perfectly flat front view, even lighting, no text",
+  "dial": "OBJECT: round clock face of an old grandfather clock without hands, yellowed enamel, black Roman numerals I to XII in correct order with XII on top, fine cracks, the circle touches all four edges of the square image, perfectly flat front view, black corners",
+  "books": "OBJECT: a tight row of ten old Soviet hardcover book spines standing side by side, filling the whole square image edge to edge from left to right and from top to bottom, dull red, green, brown, dark blue cloth with worn gold lines, no readable text, flat front view, even lighting",
+  "deer": "OBJECT: typical Soviet wall tapestry with a stag and two does by a forest lake at dusk, woven plush texture, faded dark greens, browns and gold, ornate woven border, filling the whole square image edge to edge, perfectly flat front view, even lighting, no background visible",
+  "picture": "OBJECT: old amateur oil painting of a lonely wooden house by a frozen river in winter twilight, dark, cracked varnish, no text, filling the whole square image edge to edge, perfectly flat front view, even lighting, no background visible",
+  "radio": "OBJECT: front panel of a 1950s Soviet wooden tube radio: woven beige speaker cloth in the upper part, a horizontal glass tuning scale below it, two round ivory knobs at the bottom left and right, no readable text, filling the whole square image edge to edge, perfectly flat front view, even lighting, no background visible",
+  "lace": "OBJECT: round old white crocheted lace doily on a pure black background, the doily touches all four edges, seen exactly from above, even lighting"
+ }
+}

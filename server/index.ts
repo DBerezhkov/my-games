@@ -18,7 +18,7 @@ export async function start(root: string, data: string, port: number, host?: str
   const db = process.env.DATABASE_URL ? await openDb(process.env.DATABASE_URL) : null, duo = db && await rooms(db, 'duo_rooms'), fourth = db && await rooms(db, 'fourth_rooms')
   app.use('/api', progress(db, code => duo?.load(code)?.game))
   app.use('/nice-try/api/scores', scores(db ? shelf(db) : join(data, 'scores.json'))); app.use('/nice-try/api/config', config)
-  app.use(compression({ filter: (_q, r) => /text|javascript|json|svg|gltf/.test(String(r.getHeader('Content-Type'))) }))
+  app.use(compression({ filter: (_q, r) => /text|javascript|json|svg|gltf|octet-stream/.test(String(r.getHeader('Content-Type'))) }))
   // игра со своим сервером: если одна не запустилась, остальные работают
   const add = async (name: string, f: () => Promise<void>) => { try { await f() } catch (e) { console.error(`${name}: сервер игры не запустился`, e); app.use('/' + name, (_q, r) => { r.status(503).type('text').send('Игра временно не работает. Остальные игры на месте.') }) } }
   await add('duo', async () => { const { createApp } = await import('../games/duo/server/app.ts'), a = createApp(duo ?? join(data, 'duo.sqlite'), process.env.DUO_DEV === '1', { http, base: '/duo' }); app.use((q, r, next) => /^\/duo\//.test(q.path) ? void a.handle(q, r) : next()); stops.push(a.close) })

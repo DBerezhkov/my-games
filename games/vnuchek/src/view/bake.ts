@@ -1,4 +1,5 @@
-import { boxes, Box, lamps, LY, MOON, outside, ROOF, Shape, shapes, floorY } from '../sim/map'
+import type { Things } from '../../../../shared/things'
+import { boxes, Box, HOUSE, lamps, LY, models, MOON, outside, ROOF, Shape, shapes, floorY } from '../sim/map'
 /** Свет считается один раз при загрузке: для каждого кусочка стены видно, какие лампы и луна до него достают. В игре он бесплатный */
 export interface Quad { l: number; m: string; o: V; u: V; v: V; n: V; w: number; h: number; fit: boolean; cx: number; cy: number; cw: number; ch: number; self: Box | null }
 type V = [number, number, number]
@@ -59,6 +60,7 @@ export function probe(l: number, x: number, y: number, z: number): V { const e =
 export function quads(): Quad[] {
   const Q: Quad[] = [], add = (l: number, m: string, o: V, u: V, v: V, fit: boolean, self: Box | null, res = RES) => { const w = Math.hypot(...u), h = Math.hypot(...v); if (w < 1e-4 || h < 1e-4) return; const n: V = [(u[1] * v[2] - u[2] * v[1]) / w / h, (u[2] * v[0] - u[0] * v[2]) / w / h, (u[0] * v[1] - u[1] * v[0]) / w / h]; Q.push({ l, m, o, u, v, n, w, h, fit, self, cx: 0, cy: 0, cw: Math.max(1, Math.round(w / res)) + 1, ch: Math.max(1, Math.round(h / res)) + 1 }) }
   for (const b of boxes) {
+    if (b.ghost !== undefined) continue
     const X = b.x1 - b.x0, Y = b.y1 - b.y0, Z = b.z1 - b.z0, f = !!b.fit
     add(b.l, b.m, [b.x0, b.y1, b.z1], [X, 0, 0], [0, 0, -Z], f, b)
     if (b.y0 > LY[b.l] + 0.01 && !(b.m === 'snow' && Y < 0.12)) add(b.l, b.m, [b.x0, b.y0, b.z0], [X, 0, 0], [0, 0, Z], f, b)
@@ -69,12 +71,41 @@ export function quads(): Quad[] {
   add(2, 'grey', [R.x0, R.ye - 0.12, R.eaves[1]], [X, 0, 0], [0, 0.12, 0], false, null, 0.5); add(2, 'grey', [R.x1, R.ye - 0.12, R.eaves[0]], [-X, 0, 0], [0, 0.12, 0], false, null, 0.5)
   return Q
 }
-export interface Atlas { w: number; h: number; data: Float32Array; quads: Quad[]; shapes: { s: Shape; cx: number; cy: number }[] }
+export interface Atlas { w: number; h: number; data: Float32Array; things: Placed[]; quads: Quad[]; shapes: { s: Shape; cx: number; cy: number }[] }
 export const SW = 8, SH = 5
 export function pack(): Atlas {
-  const Q = quads(), S = shapes.map(s => ({ s, cx: 0, cy: 0, cw: SW, ch: SH })), all = [...Q, ...S].sort((a, b) => b.ch - a.ch || b.cw - a.cw); let x = 0, y = 0, row = 0
+  const Q = quads(), S = shapes.filter(s => s.ghost === undefined).map(s => ({ s, cx: 0, cy: 0, cw: SW, ch: SH })), all = [...Q, ...S].sort((a, b) => b.ch - a.ch || b.cw - a.cw); let x = 0, y = 0, row = 0
   for (const q of all) { const w = q.cw + 2, h = q.ch + 2; if (x + w > AW) { x = 0; y += row; row = 0 } q.cx = x + 1; q.cy = y + 1; x += w; row = Math.max(row, h) }
-  const h = Math.ceil((y + row) / 64) * 64; return { w: AW, h, data: new Float32Array(AW * h * 4), quads: Q, shapes: S }
+  const h = Math.ceil((y + row) / 64) * 64; return { w: AW, h, data: new Float32Array(AW * h * 4), things: [], quads: Q, shapes: S }
+}
+/** вылепленные вещи одного материала в одной половине этажа; own помнит, где чьи точки */
+export interface Placed { l: number; /** 0 и 1 - половины дома, 2 - двор */ cell: number; m: string; pos: Float32Array; nor: Float32Array; uv: Float32Array; col: Float32Array; glow: Float32Array; idx: Uint32Array; own: { i: number; from: number; to: number }[] }
+export function place(T: Things): Placed[] {
+  const G = new Map<string, { p: Things extends Map<string, (infer P)[]> ? P : never; i: number }[]>()
+  models.forEach((o, i) => { const t = T.get(o.name); if (!t) throw new Error('нет вещи ' + o.name); for (const p of t) { const k = `${o.l}|${o.swap?.[p.m] ?? p.m}|${o.x < HOUSE.x0 || o.x > HOUSE.x1 || o.z < HOUSE.z0 || o.z > HOUSE.z1 ? 2 : o.x < 17 ? 0 : 1}`; if (!G.has(k)) G.set(k, []); G.get(k)!.push({ p, i }) } })
+  return [...G].map(([k, L]) => {
+    const n = L.reduce((s, q) => s + q.p.pos.length / 3, 0), t = L.reduce((s, q) => s + q.p.idx.length, 0), [l, m, c] = k.split('|'), g: Placed = { l: +l, m, cell: +c, pos: new Float32Array(n * 3), nor: new Float32Array(n * 3), uv: new Float32Array(n * 2), col: new Float32Array(n * 3), glow: new Float32Array(n * 3), idx: new Uint32Array(t), own: [] }; let v = 0, e = 0
+    for (const { p, i } of L) {
+      const o = models[i], c = Math.cos(o.yaw), s = Math.sin(o.yaw), [a, b, d] = o.s ?? [1, 1, 1], q = p.pos.length / 3; g.uv.set(p.uv, v * 2); g.col.set(p.col, v * 3); for (let j = 0; j < p.idx.length; j++) g.idx[e++] = p.idx[j] + v
+      for (let j = 0; j < q; j++) { const x = p.pos[j * 3] * a, y = p.pos[j * 3 + 1] * b, z = p.pos[j * 3 + 2] * d, w = (v + j) * 3; g.pos[w] = o.x + x * c + z * s; g.pos[w + 1] = o.y + y; g.pos[w + 2] = o.z - x * s + z * c; const nx = p.nor[j * 3], nz = p.nor[j * 3 + 2]; g.nor[w] = nx * c + nz * s; g.nor[w + 1] = p.nor[j * 3 + 1]; g.nor[w + 2] = -nx * s + nz * c }
+      g.own.push({ i, from: v, to: v + q }); v += q
+    }
+    return g
+  })
+}
+/** свет на вещах: в каждой точке, близкие точки с одной стороны считаются один раз; своя коробка себя не затеняет */
+async function lit(P: Placed[], rest: () => Promise<void>) {
+  const by = new Map<number, { g: Placed; from: number; to: number }[]>(); for (const g of P) for (const o of g.own) { if (!by.has(o.i)) by.set(o.i, []); by.get(o.i)!.push({ g, from: o.from, to: o.to }) }
+  for (const [i, L] of by) {
+    const o = models[i], out = outside(o.l, o.x, o.z), add = o.lit ?? [0, 0, 0], lo: V = [1e9, 1e9, 1e9], hi: V = [-1e9, -1e9, -1e9]; for (const { g, from, to } of L) for (let k = from * 3; k < to * 3; k++) { const v = g.pos[k], d = k % 3; if (v < lo[d]) lo[d] = v; if (v > hi[d]) hi[d] = v }
+    const N = gather(lo[0], hi[0], lo[1], hi[1], lo[2], hi[2], null, false), not = (b: Box) => b.ghost !== i; N.lamp.forEach(q => { q.b = q.b.filter(not) }); if (N.moon) N.moon = N.moon.filter(not); const memo = new Map<string, V>(); let c = 0
+    for (const { g, from, to } of L) for (let k = from; k < to; k++) {
+      const j = k * 3, n: V = [g.nor[j], g.nor[j + 1], g.nor[j + 2]], key = `${Math.round(g.pos[j] * 9)},${Math.round(g.pos[j + 1] * 9)},${Math.round(g.pos[j + 2] * 9)},${Math.round(n[0] * 2)},${Math.round(n[1] * 2)},${Math.round(n[2] * 2)}`; let e = memo.get(key)
+      if (!e) { const q = light(g.pos[j] + n[0] * 0.02, g.pos[j + 1] + n[1] * 0.02, g.pos[j + 2] + n[2] * 0.02, n, N, out); memo.set(key, e = [q[0], q[1], q[2]]); if (++c % 64 === 0) await rest() }
+      for (let d = 0; d < 3; d++) g.glow[j + d] = e[d] + add[d]
+    }
+    await rest()
+  }
 }
 /** считает кусками, чтобы полоса загрузки двигалась */
 export async function bake(a: Atlas, tick: (k: number) => Promise<void> | void, slice = 40) {
@@ -101,5 +132,5 @@ export async function bake(a: Atlas, tick: (k: number) => Promise<void> | void, 
     for (let j = 0; j < SH; j++) for (let i = 0; i < SW; i++) { const el = (j / (SH - 1) - 0.5) * Math.PI, az = i / (SW - 1) * 2 * Math.PI, nn: V = [Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az)]; const y = Math.max(floorY(s.l, s.x, s.z) + 0.02, s.y + nn[1] * Math.max(r, s.kind === 'cyl' && !s.rx && !s.rz ? s.h / 2 + 0.02 : 0)); put(q.cx + i, q.cy + j, light(s.x + nn[0] * r, y, s.z + nn[2] * r, nn, N, out)) }
     pad(q.cx, q.cy, SW, SH); k++; await rest()
   }
-  await tick(1)
+  await lit(a.things, rest); await tick(1)
 }

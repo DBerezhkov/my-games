@@ -1,45 +1,18 @@
-/** Пробный вид без браузера: рисуем настоящую сцену игры своим растеризатором (карта света, фонарь, костёр; без теней).
+/** Пробный вид без браузера: рисуем настоящую сцену игры общим растеризатором tools/raster.ts.
  *  LOOK_OUT=файл.png [LOOK_W=480 LOOK_COLS=3] LOOK_VIEWS='[{"at":[x,z],"to":[x,z],"eye":1.6,"pitch":0,"lamp":1,...}]' npx vite-node tools/look.ts
  *  ещё в кадре: hunter {x,z,st,yaw}, face (секунды после поимки), menu (секунды заставки) */
-import { readFileSync } from 'node:fs'
-import sharp from 'sharp'
-import * as THREE from 'three'
+import { readdirSync, readFileSync } from 'node:fs'
+import { readThings } from '../../../shared/things'
+import { draw, image, sheet } from '../../../tools/raster'
 import { View } from '../src/view/scene'
 import { loadEater } from '../src/view/eater'
-import { map } from '../src/view/cave'
 import { Game } from '../src/sim/game'
-import { W } from '../src/sim/map'
 interface V { at?: number[]; to?: number[]; eye?: number; pitch?: number; lamp?: number; hunter?: any; face?: number; menu?: number; items?: Record<string, number[]>; bright?: number; hand?: string }
 const G = globalThis as any; G.ProgressEvent = class {}; G.devicePixelRatio = 1; G.self = G; G.fetch = async () => new Response(readFileSync('public/eater.glb')); G.Request = class { constructor(public url: string) {} }
-const w = +(process.env.LOOK_W ?? 480), h = Math.round(w * 9 / 16), views: V[] = JSON.parse(process.env.LOOK_VIEWS!), cols = Math.min(views.length, +(process.env.LOOK_COLS ?? 3)), LN = Math.sqrt(map.length / 8)
-const R = await sharp('public/tex/rock.webp').removeAlpha().raw().toBuffer({ resolveWithObject: true }), rn = R.info.width, lin = Float32Array.from({ length: 256 }, (_, i) => (i / 255) ** 2.2)
-const v = new View(null as never, { shadowMap: {}, setPixelRatio() {}, setSize() {}, render() {} } as never) as any; v.tex = { rock: new THREE.Texture(), bump: new THREE.Texture(), ripple: new THREE.Texture() }; await loadEater('http://x/eater.glb'); await v.build(); v.size(w, h)
-const aces = (x: number) => Math.min(1, Math.max(0, (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14))) ** (1 / 2.2)
-function draw(): Buffer {
-  const z = new Float32Array(w * h).fill(1e9), px = new Float32Array(w * h * 3), cam = v.cam as THREE.PerspectiveCamera; v.scene.updateMatrixWorld(true); cam.matrixWorldInverse.copy(cam.matrixWorld).invert(); const VP = new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), cp = cam.getWorldPosition(new THREE.Vector3()), exp = v.gl.toneMappingExposure * 0.6
-  const T = v.torch as THREE.SpotLight, tp = T.getWorldPosition(new THREE.Vector3()), td = T.target.getWorldPosition(new THREE.Vector3()).sub(tp).normalize(), c0 = Math.cos(T.angle), c1 = Math.cos(T.angle * (1 - T.penumbra)), F = v.fire as THREE.PointLight, fp = F.position, q = new THREE.Vector4(), a = new THREE.Vector3(), glow: (() => void)[] = []
-  const lights = (x: number, y: number, Z: number, nx: number, ny: number, nz: number, o: number[]) => { for (const [l, p, spot] of [[T, tp, true], [F, fp, false], [v.fuse, v.fuse.position, false], [v.me, cp, false]] as [any, THREE.Vector3, boolean][]) { if (l.intensity <= 0) continue; const dx = p.x - x, dy = p.y - y, dz = p.z - Z, d = Math.hypot(dx, dy, dz); if (d > l.distance) continue; let k = Math.max(0, (dx * nx + dy * ny + dz * nz) / d); if (spot) { const c = -(dx * td.x + dy * td.y + dz * td.z) / d; if (c < c0) continue; const s = Math.min(1, (c - c0) / (c1 - c0)); k *= s * s * (3 - 2 * s) } k *= l.intensity * Math.max(0, 1 - (d / l.distance) ** 4) ** 2 / Math.max(0.01, d ** l.decay) / Math.PI; o[0] += k * l.color.r; o[1] += k * l.color.g; o[2] += k * l.color.b } }
-  v.scene.traverseVisible((m: any) => {
-    if (!m.isMesh) return; const g = m.geometry as THREE.BufferGeometry, mat = m.material, P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color, U = g.attributes.uv, U1 = g.attributes.uv1, I = g.index, n = P.count, basic = mat.isMeshBasicMaterial, add = mat.blending === THREE.AdditiveBlending, morph = m.morphTargetInfluences?.[0] ? g.morphAttributes.position[0] : null, mk = m.morphTargetInfluences?.[0] ?? 0, one = mat.lightMap?.image.width === 1 ? mat.lightMap.image.data : null, count = m.isInstancedMesh ? m.count : 1
-    for (let inst = 0; inst < count; inst++) {
-      const M = m.matrixWorld.clone(); if (m.isInstancedMesh) { const im = new THREE.Matrix4(); m.getMatrixAt(inst, im); M.multiply(im) } const nm = new THREE.Matrix3().getNormalMatrix(M), S = new Float32Array(n * 4), WP = new Float32Array(n * 3), WN = new Float32Array(n * 3)
-      for (let i = 0; i < n; i++) { a.fromBufferAttribute(P, i); if (morph) { const f = g.morphTargetsRelative ? 1 : 0; a.x += mk * (morph.getX(i) - (f ? 0 : P.getX(i))); a.y += mk * (morph.getY(i) - (f ? 0 : P.getY(i))); a.z += mk * (morph.getZ(i) - (f ? 0 : P.getZ(i))) } a.applyMatrix4(M); WP[i * 3] = a.x; WP[i * 3 + 1] = a.y; WP[i * 3 + 2] = a.z; q.set(a.x, a.y, a.z, 1).applyMatrix4(VP); S[i * 4] = (q.x / q.w * 0.5 + 0.5) * w; S[i * 4 + 1] = (0.5 - q.y / q.w * 0.5) * h; S[i * 4 + 2] = q.w; if (N) { a.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); WN[i * 3] = a.x; WN[i * 3 + 1] = a.y; WN[i * 3 + 2] = a.z } }
-      const nt = (I ? I.count : n) / 3; for (let t = 0; t < nt; t++) {
-        const A = I ? I.getX(t * 3) : t * 3, B = I ? I.getX(t * 3 + 1) : t * 3 + 1, D = I ? I.getX(t * 3 + 2) : t * 3 + 2, wa = S[A * 4 + 2], wb = S[B * 4 + 2], wc = S[D * 4 + 2]; if (wa < 0.06 || wb < 0.06 || wc < 0.06) continue
-        const ax = S[A * 4], ay = S[A * 4 + 1], bx = S[B * 4], by = S[B * 4 + 1], cx = S[D * 4], cy = S[D * 4 + 1], ar = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay); if (Math.abs(ar) < 1e-6 || (mat.side === THREE.FrontSide && ar > 0)) continue
-        const x0 = Math.max(0, Math.ceil(Math.min(ax, bx, cx) - 0.5)), x1 = Math.min(w - 1, Math.floor(Math.max(ax, bx, cx) - 0.5)), y0 = Math.max(0, Math.ceil(Math.min(ay, by, cy) - 0.5)), y1 = Math.min(h - 1, Math.floor(Math.max(ay, by, cy) - 0.5))
-        for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-          const X = x + 0.5, Y = y + 0.5, l1 = ((X - ax) * (cy - ay) - (cx - ax) * (Y - ay)) / ar, l2 = ((bx - ax) * (Y - ay) - (X - ax) * (by - ay)) / ar, l0 = 1 - l1 - l2; if (l0 < 0 || l1 < 0 || l2 < 0) continue; const iw = l0 / wa + l1 / wb + l2 / wc, d = 1 / iw, k = y * w + x; if (d >= z[k]) continue
-          const e0 = l0 / wa * d, e1 = l1 / wb * d, e2 = l2 / wc * d, mix = (o: ArrayLike<number>, i: number, st = 3) => o[A * st + i] * e0 + o[B * st + i] * e1 + o[D * st + i] * e2, fog = Math.exp(-((d * 0.045) ** 2)); if (add) { const f = mat.opacity; glow.push(() => { if (d < z[k]) { px[k * 3] += mat.color.r * f; px[k * 3 + 1] += mat.color.g * f; px[k * 3 + 2] += mat.color.b * f } }); continue }
-          z[k] = d; let r = mat.color.r, gr = mat.color.g, b = mat.color.b; if (basic) { px[k * 3] = r; px[k * 3 + 1] = gr; px[k * 3 + 2] = b; continue } if (C) { const c = C.array; r *= mix(c, 0, C.itemSize); gr *= mix(c, 1, C.itemSize); b *= mix(c, 2, C.itemSize); if ((C as any).normalized) { const nk = c instanceof Uint16Array ? 65535 : 255; r /= nk; gr /= nk; b /= nk } }
-          const wx = mix(WP, 0), wy = mix(WP, 1), wz = mix(WP, 2); let nx = mix(WN, 0), ny = mix(WN, 1), nz = mix(WN, 2); const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl; const L = [0, 0, 0]
-          if (mat.map && U) { const u = mix(U.array, 0, 2), vv = mix(U.array, 1, 2), ti = ((((Math.floor(-vv * rn) % rn) + rn) % rn) * rn + (((Math.floor(u * rn) % rn) + rn) % rn)) * 3; r *= lin[R.data[ti]]; gr *= lin[R.data[ti + 1]]; b *= lin[R.data[ti + 2]] }
-          if (one) for (let c = 0; c < 3; c++) L[c] = one[c]; else if (mat.lightMap && U1) { const i = Math.max(0, Math.min(LN - 1, Math.floor(mix(U1.array, 0, 2) * LN))), j = Math.max(0, Math.min(LN * 2 - 1, Math.floor(mix(U1.array, 1, 2) * LN * 2))), o = (j * LN + i) * 4; for (let c = 0; c < 3; c++) L[c] = map[o + c] }
-          lights(wx, wy, wz, nx, ny, nz, L); px[k * 3] = r * L[0] * fog; px[k * 3 + 1] = gr * L[1] * fog; px[k * 3 + 2] = b * L[2] * fog
-        } } } })
-  for (const f of glow) f(); const o = Buffer.alloc(w * h * 3); for (let i = 0; i < o.length; i++) o[i] = aces(px[i] * exp / 0.6) * 255; return o
-}
+const w = +(process.env.LOOK_W ?? 480), h = Math.round(w * 9 / 16), views: V[] = JSON.parse(process.env.LOOK_VIEWS!), cols = Math.min(views.length, +(process.env.LOOK_COLS ?? 3))
+const v = new View(null as never, { shadowMap: {}, setPixelRatio() {}, setSize() {}, render() {} } as never) as any; v.lib = readThings(new Uint8Array(readFileSync(process.env.THINGS ?? 'public/things.bin')).buffer); for (const f of readdirSync('public/tex')) v.tex[f.slice(0, -5)] = await image(f, 'public/tex/' + f)
+await loadEater('http://x/eater.glb'); await v.build(); v.size(w, h); { const n: Record<string, number> = {}; let all = 0; v.scene.traverse((o: any) => { const m = o.material?.map?.name ?? '-'; if (o.isMesh && o.matrixAutoUpdate === false && m !== 'rock.webp') { const t = (o.geometry.index?.count ?? 0) / 3; n[m] = (n[m] ?? 0) + t; all += t } }); console.log('вещи на месте:', all, 'треугольников', JSON.stringify(n)) }
 const tiles = views.map(q => {
   const g = new Game(5, q.hunter ? 'easy' : 'walk'), p = g.p; g.drops = []; v.start(g); if (q.at) { const [x, z] = q.at, t = q.to ?? [x, z - 1]; Object.assign(p, { x, z, eye: q.eye ?? 1.6, yaw: Math.atan2(x - t[0], z - t[1]), pitch: q.pitch ?? 0, wake: 0, lamp: (q.lamp ?? 1) > 0, charge: q.lamp ?? 1 }) } if (q.hunter) Object.assign(g.hunters[0], q.hunter); if (q.hand) p.hand = g.items.findIndex(i => i.id === q.hand), g.items[p.hand].st = 'hand'; if (q.items) for (const [id, [x, z]] of Object.entries(q.items)) { const i = g.items.find(o => o.id === id)!; Object.assign(i, { x, z, y: 0 }); i.y = v.fire ? (g as any).at(i, 0.06).y : 0 }
-  v.bright = q.bright ?? 1; for (let i = 0; i < 40; i++) q.menu !== undefined ? v.menu(1 / 30) : v.frame(g, 1 / 30, q.face ?? 0); return draw() })
-const rows = Math.ceil(tiles.length / cols); await sharp({ create: { width: w * cols, height: h * rows, channels: 3, background: '#000' } }).composite(tiles.map((input, i) => ({ input, raw: { width: w, height: h, channels: 3 as const }, left: (i % cols) * w, top: Math.floor(i / cols) * h }))).png().toFile(process.env.LOOK_OUT!); process.exit(0)
+  v.bright = q.bright ?? 1; for (let i = 0; i < 40; i++) q.menu !== undefined ? v.menu(1 / 30) : v.frame(g, 1 / 30, q.face ?? 0); return draw(v.scene, v.cam, w, h, [v.torch, v.fire, v.fuse, v.me], 0.045, v.gl.toneMappingExposure) })
+await sheet(tiles, w, h, cols, process.env.LOOK_OUT!); process.exit(0)
