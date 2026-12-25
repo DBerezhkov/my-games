@@ -57,7 +57,7 @@ npm run dev
 ```bash
 npm run typecheck
 npm test                       # правила и сеть, без браузера
-npm run test:e2e               # три сценария в Google Chrome: 2, 3 и 5 окон
+npm run test:e2e               # четыре сценария в Google Chrome, до 5 окон в каждом
 npm run test:e2e -- three      # один сценарий
 ```
 
