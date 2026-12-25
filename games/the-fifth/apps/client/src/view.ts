@@ -7,7 +7,7 @@ import { Lights, U } from './light'
 import { Rig } from './rig'
 import type { Quality } from './settings'
 import { World } from './world'
-const TILT = 55 * Math.PI / 180, GROUND = 17, DIR = new T.Vector3(0, Math.sin(TILT), Math.cos(TILT)), PLANE = new T.Plane(new T.Vector3(0, 1, 0), 0)
+const TILT = 55 * Math.PI / 180, GROUND = 18, DIR = new T.Vector3(0, Math.sin(TILT), Math.cos(TILT)), PLANE = new T.Plane(new T.Vector3(0, 1, 0), 0)
 export type Mode = 'menu' | 'lobby' | 'game'
 export type Frame = { me: Me | null, x: number, z: number, a: number, v: number, es: Ent[], fx: Fx[], steps: Steps | null, target: { x: number, z: number } | null, calm: boolean, blind: boolean, work: boolean, ghost: boolean }
 type Fig = { rig: Rig, x: number, z: number, v: number, seen: number, tag: HTMLElement }

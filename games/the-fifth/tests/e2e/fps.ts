@@ -1,0 +1,5 @@
+/** Одно окно, ничего больше не запущено: кадры в секунду в тренировке у щитовой. */
+import { open, player, serve, snap, until, walk } from './lib'
+const stop = await serve(2605)
+for (const [w, h, q] of [[1366, 768, 'high'], [1920, 1080, 'high'], [1920, 1080, 'low']] as const) { const b = await open(), p = await player(b, 'http://127.0.0.1:2605/', 'Замер', { w, h, quality: q }); await p.page.waitForSelector('.menu', { timeout: 30000 }); await p.page.getByRole('button', { name: 'Тренировка' }).click(); await until(() => snap(p), 'матч'); await walk(p, 83.4, 41); await p.page.waitForTimeout(1500); const v = await p.page.evaluate('new Promise(r => { const d = []; let l = performance.now(); requestAnimationFrame(function f(t) { d.push(t - l); l = t; if (d.length < 300) requestAnimationFrame(f); else r(d.slice(5)) }) })') as number[]; v.sort((a, c) => a - c); console.log(w, h, q, 'в среднем', Math.round(1000 / (v.reduce((a, c) => a + c, 0) / v.length)), 'к/с; 95% кадров быстрее', v[Math.floor(v.length * 0.95)]!.toFixed(1), 'мс'); await b.close() }
+stop(); setTimeout(() => process.exit(0), 200)

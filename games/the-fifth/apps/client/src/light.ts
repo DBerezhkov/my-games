@@ -39,7 +39,7 @@ vec3 lampAt(vec2 p){return texture2D(uLamp,vec2((p.x+${OX}.)/${W + OX * 2}.,p.y/
 vec3 dynAt(vec2 p){vec2 u=(p-uMid)/${SPAN}.+.5;return texture2D(uDyn,u).rgb*step(abs(u.x-.5),.499)*step(abs(u.y-.5),.499);}
 float visAt(vec2 p){vec2 u=clamp((p-uMid)/${SPAN}.+.5,0.,1.);return max(uAll,texture2D(uVis,u).r);}
 `
-export type Lit = { fade?: { value: number }, hole?: boolean, always?: boolean, glow?: number, lift?: number, wind?: number, extra?: (s: { vertexShader: string, fragmentShader: string, uniforms: Record<string, T.IUniform> }) => void }
+export type Lit = { fade?: { value: number }, hole?: boolean, always?: boolean, glow?: number, lift?: number, pine?: boolean, wind?: number, extra?: (s: { vertexShader: string, fragmentShader: string, uniforms: Record<string, T.IUniform> }) => void }
 /** Подключает к материалу карту ламп, маску обзора и растворение перед камерой. */
 export function lit<M extends T.Material>(m: M, o: Lit = {}): M {
   m.onBeforeCompile = s => {
@@ -47,8 +47,8 @@ export function lit<M extends T.Material>(m: M, o: Lit = {}): M {
     s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n${o.wind ? `{ vec4 q=vec4(0.,0.,0.,1.);\n#ifdef USE_INSTANCING\nq=instanceMatrix*q;\n#endif\nfloat w=sin(uTime*1.3+q.x*.7+q.z*.4+transformed.y*.3)*.5+sin(uTime*2.9+q.x)*.2;transformed.x+=w*${o.wind.toFixed(3)}*transformed.y*transformed.y;}` : ''}`)
     s.vertexShader = s.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>\n{vec4 w=vec4(transformed,1.);vec3 n=vec3(0.,1.,0.);\n#ifndef FLAT_SHADED\nn=normal;\n#endif\n#ifdef USE_INSTANCING\nw=instanceMatrix*w;n=mat3(instanceMatrix)*n;\n#endif\nvW=(modelMatrix*w).xyz;vN2=normalize(mat3(modelMatrix)*n);}`)
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${HEAD}uniform float uFade;`).replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>\n{float d=dith(gl_FragCoord.xy);if(uFade<.995&&uFade<d)discard;${o.hole ? 'vec3 r=vW-uEye;float along=dot(r,uCam);float off=length(r-uCam*along);if(uHole>.5&&along>.8&&smoothstep(1.1,2.3,off)*.85+.12<d)discard;' : ''}}`)
-      .replace('#include <opaque_fragment>', `{vec3 n=normalize(vN2);vec2 p=vW.xz+n.xz*.42;float roof=smoothstep(2.9,2.2,vW.y);float ins=texture2D(uIn,p/vec2(${W}.,${H}.)).r*roof;float h=1.-smoothstep(1.6,6.5,vW.y)*.9;vec3 l=lampAt(p)*1.3+dynAt(p)*1.45;l=mix(vec3(dot(l,vec3(.35,.5,.15))),l,.66);l*=h*(.62+.38*max(n.y,0.)+.22*(1.-abs(n.y)));outgoingLight*=mix(1.,.5,ins)*${(o.lift ?? 1).toFixed(2)};outgoingLight+=diffuseColor.rgb*l*${(o.glow ?? 1).toFixed(2)};${o.always ? '' : 'float vis=visAt(vW.xz);float k=mix(.5,1.,vis);outgoingLight=mix(vec3(dot(outgoingLight,vec3(.3,.5,.2)))*vec3(.62,.9,1.),outgoingLight,.3+.7*vis)*k;'}outgoingLight*=uDay;}\n#include <opaque_fragment>`)
+      .replace('#include <opaque_fragment>', `{vec3 n=normalize(vN2);vec2 p=vW.xz+n.xz*.42;float roof=smoothstep(2.9,2.2,vW.y);float ins=texture2D(uIn,p/vec2(${W}.,${H}.)).r*roof;float h=1.-smoothstep(1.6,6.5,vW.y)*.9;vec3 l=lampAt(p)*1.3+dynAt(p)*1.45;l=mix(vec3(dot(l,vec3(.35,.5,.15))),l,.66);l*=h*(.62+.38*max(n.y,0.)+.22*(1.-abs(n.y)));outgoingLight*=mix(1.,.5,ins)*${(o.lift ?? 1).toFixed(2)};outgoingLight+=diffuseColor.rgb*l*${(o.glow ?? 1).toFixed(2)};${o.always ? '' : 'float vis=visAt(vW.xz);float k=mix(.5,1.,vis);outgoingLight=mix(vec3(dot(outgoingLight,vec3(.3,.5,.2)))*vec3(.62,.9,1.),outgoingLight,.3+.7*vis)*k;'}${o.pine ? 'outgoingLight=max(outgoingLight,vec3(.0075,.018,.015)*(.22+.75*max(n.y,0.)));' : ''}outgoingLight*=uDay;}\n#include <opaque_fragment>`)
     o.extra?.(s)
   }
-  m.customProgramCacheKey = () => JSON.stringify([!!o.hole, !!o.always, o.glow, o.lift, o.wind, o.extra?.toString().length]); return m
+  m.customProgramCacheKey = () => JSON.stringify([!!o.hole, !!o.always, o.glow, o.lift, o.pine, o.wind, o.extra?.toString().length]); return m
 }

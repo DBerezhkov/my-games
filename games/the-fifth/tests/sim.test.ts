@@ -66,3 +66,6 @@ describe('страх и призрак', () => {
   it('призрак у тела никого не видит, энергия тратится', () => { const m = game(2), a = h(m), v = new View('h0'); put(a, 48, 60); put(h(m, 1), 48, 64); m.die(a); m.tick(); expect(v.snap(m)!.es.length).toBe(0); a.ghost!.e = 60; const o = m.options(a); expect(o.length).toBeGreaterThanOrEqual(0); m.ability('h0'); m.tick(); expect(v.snap(m)!.es.some(e => e.n === 'h1')).toBe(true); run(m, 5); expect(a.ghost!.e).toBeCloseTo(60 + 5.05 * GHOST.regen, 0); const d = MAP.doors[0]!; put(a, d.x + 40, d.z); m.tick(); expect(Math.hypot(a.x - h(m, 1).x, a.z - h(m, 1).z)).toBeLessThan(6.1) })
 })
 void ANCHOR
+describe('тренировка', () => {
+  it('манекен чинит щиток долго, но сам не заканчивает', () => { const m = new Match(5, [{ key: 'p', name: 'Я', hero: 'jake', acc: 0, monster: false }], true), a = m.add({ key: 'd', name: 'Маркус', hero: 'marcus', acc: 0, monster: false }, 85.3, 39.2); m.steps.fuse = 1; a.bot = { route: [[85.3, 39.2]], i: 0, wait: 999, work: 'panel', go: true }; for (let i = 0; i < 1200; i++) m.tick(); expect(m.steps.crank).toBeCloseTo(0.97, 2); expect(a.act?.kind).toBe('crank') })
+})
