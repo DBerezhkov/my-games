@@ -29,7 +29,7 @@ it('ник, меню, поле комнат, рейтинг, переключа�
   btn('Настройки').click(); expect(ui().querySelectorAll('label').length).toBe(13); btn('Назад').click()
   btn('Первые павильоны').click(); expect(ui().querySelectorAll('.halls .tile').length).toBe(10); dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' })); expect(document.activeElement!.textContent).toBe('Первые павильоны'); expect(ui().querySelector('.room')!.textContent).toBe('Комната 7')
   btn('Комнаты').click(); btn('150.').click(); expect(ui().classList.contains('on')).toBe(false)
-  dispatchEvent(new Event('blur')); expect(title()).toBe('Пауза'); expect(ui().textContent).toContain('150'); btn('Продолжить').click(); await tick(); expect(ui().classList.contains('on')).toBe(false)
+  dispatchEvent(new Event('blur')); expect(title()).toBe('Пауза'); expect(ui().textContent).toContain('150'); btn('Намёк').click(); await new Promise(r => setTimeout(r, 200)); expect(document.getElementById('tiptext')!.textContent).toContain('Намёк'); await tick(); expect(ui().classList.contains('on')).toBe(false)
   // прошёл комнату с одной гибелью: V показывает повтор, он сам кончается и возвращает в игру
   const load = vi.spyOn(Core.prototype, 'load'); dispatchEvent(new Event('blur')); btn('Повторить это место').click(); const core = load.mock.contexts[0] as Core; load.mockRestore(); expect(core.level.def.n).toBe(150)
   const wait = async (f: () => boolean) => { for (let i = 0; i < 400 && !f(); i++) await tick(); expect(f()).toBe(true) }, text = (i: string) => document.getElementById(i)!.textContent!

@@ -136,9 +136,9 @@ function say(l: Line | null, wait = 0) {
   if (l.quiet || !cfg.subs) return; $('say').textContent = l.text; sayWait = wait; sayT = Math.max(3, l.text.length * 0.08)
 }
 const journal = new Journal(KEY + '-journal', () => cfg.journal), note = (what: Parameters<Journal['add']>[1], o = {}) => { if (isRooms()) journal.add(level.def.n, what, o) }
-// помощь: намёки по одному, потом решение. helped - уже подглядывал в этой комнате, результат идёт с пометкой
+// помощь, только в режиме разработчика: намёки по одному, потом решение. helped - уже подглядывал в этой комнате, результат идёт с пометкой
 let helpAt = 0, helped = false; const hits = new Map<string, [times: number, metre: number]>()
-const helpOk = () => isRooms() || (isDay() && !!days[day])
+const helpOk = () => dev && (isRooms() || (isDay() && !!days[day]))
 const clues = () => CLUES[level.def.n] ?? [clue([...hits.values()].sort((a, b) => b[0] - a[0])[0]?.[1])]
 function help() { helpAt = (helpAt + 1) % (clues().length + 2); if (helpAt) { helped = true; note(helpAt > clues().length ? 'решение' : 'намёк') } }
 const blood = new Blood(scene)
@@ -179,7 +179,7 @@ function tip() {
   const key = `${n}|${helpAt}|${full ? '' : c[helpAt - 1]}`
   if (tipFor !== key) { tipFor = key; const h = el('b', '', full ? `Как пройти комнату ${n}` : 'Намёк'); if (full) { const o = el('ol'); for (const t of TIPS[n - 1]) o.append(el('li', '', t)); $('tiptext').replaceChildren(h, o) } else $('tiptext').replaceChildren(h, el('p', '', c[helpAt - 1])) }
   const s = level.scenes[0], x = s.x / ((level.rooms[0].x1 - level.rooms[0].x0) / 2), at = `Ты прошёл ${Math.max(0, s.f * level.st.k).toFixed(1)} м`
-  $('tippos').textContent = full ? dev ? `${at}, ${x < -0.6 ? 'у левой стены' : x < -0.2 ? 'слева' : x > 0.6 ? 'у правой стены' : x > 0.2 ? 'справа' : 'по центру'}` : at : `F2: ${helpAt < c.length ? 'ещё намёк' : 'подробное решение'}`
+  $('tippos').textContent = full ? `${at}, ${x < -0.6 ? 'у левой стены' : x < -0.2 ? 'слева' : x > 0.6 ? 'у правой стены' : x > 0.2 ? 'справа' : 'по центру'}` : `F2: ${helpAt < c.length ? 'ещё намёк' : 'подробное решение'}`
 }
 // меню
 const ui = $('ui'), min = (s: number) => `${Math.floor(s / 60)} мин ${Math.floor(s % 60)} с`
@@ -310,7 +310,7 @@ function pauseMenu() {
   if (isLab()) return show('Пауза', level.def.title, [['Продолжить', play], ['Повторить это место', () => { core.respawn(); play() }], ['Сцены для проверки', labs], ['В главное меню', mainMenu]])
   show('Пауза', `${isRooms() ? 'Комната' : 'Павильон'} ${num(level.def.n)}. ${level.def.title}${isRooms() ? `. Время здесь: ${clock(core.spent)}, дублей: ${core.fails}` : ''}${core.cheat ? '. Тренировка, без зачёта' : ''}`, [
     ['Продолжить', play],
-    ...(core.fails >= 3 && HINTS[level.def.scenes[core.cp].id] ? [['Пересмотреть дубль', () => { core.respawn(); demo = 5; play() }] as Item] : []),
+    ...(dev && core.fails >= 3 && HINTS[level.def.scenes[core.cp].id] ? [['Пересмотреть дубль', () => { core.respawn(); demo = 5; play() }] as Item] : []),
     ...(isRooms() && lastTape ? [['Повтор попыток', () => startReplay(lastTape!, play, 'Играть дальше'), `комната ${lastTape.room}, попыток ${lastTape.total}`] as Item] : []),
     ...(isRooms() ? [['Рейтинг', () => rating(pauseMenu)] as Item, ...helpItem(), ...(core.cheat && level.def.n <= save.open ? [['Чистый рестарт', () => { setGod(false); startAt(level.def.n) }, 'снова в зачёт'] as Item] : []), ...godItem(pauseMenu)] : []), ['Повторить это место', () => { core.respawn(); play() }], ...(isRooms() ? ((dev || core.fails >= 25) && level.def.n < ROOMS.length ? [['Пропустить комнату', () => { if (core.fails >= 25 && !core.cheat) save.open = Math.max(save.open, level.def.n + 1); note('выход'); startAt(level.def.n + 1) }] as Item] : []) : [['Этаж сначала', () => startAt(level.def.n)] as Item]), [isRooms() ? 'Комнаты' : 'Павильоны', () => floors(pauseMenu)], ['Настройки', () => settings(pauseMenu)], ['В главное меню', () => { note('выход'); mainMenu() }],
   ])
@@ -338,7 +338,7 @@ function settings(back: () => void) {
   }
   const flag = (t: string, k: 'calm' | 'toggle' | 'full' | 'talk' | 'subs' | 'tips' | 'journal') => { const l = document.createElement('label'), i = document.createElement('input'); i.type = 'checkbox'; i.checked = cfg[k]; i.onchange = () => { cfg[k] = i.checked; duck = false; write(CFG, cfg) }; l.append(t, i); g.append(l) }
   row('Чувствительность мыши', 'sens', 0.2, 3, 0.05, v => v.toFixed(2)); row('Поле зрения', 'fov', 55, 100, 1, v => String(v)); row('Громкость', 'vol', 0, 1, 0.05, v => Math.round(v * 100) + '%'); row('Музыка', 'music', 0, 1, 0.05, v => v ? Math.round(v * 100) + '%' : 'нет'); row('Громкость ведущего', 'voice', 0, 1, 0.05, v => v ? Math.round(v * 100) + '%' : 'нет'); row('Чёткость картинки', 'scale', 0.5, 1.5, 0.1, v => v.toFixed(1))
-  flag('Ведущий', 'talk'); flag('Субтитры ведущего', 'subs'); flag('Намёк сразу при входе', 'tips'); flag('Меньше тряски', 'calm'); flag('Присед переключением', 'toggle'); flag('Во весь экран', 'full'); flag('Журнал для теста', 'journal')
+  flag('Ведущий', 'talk'); flag('Субтитры ведущего', 'subs'); if (dev) flag('Намёк сразу при входе', 'tips'); flag('Меньше тряски', 'calm'); flag('Присед переключением', 'toggle'); flag('Во весь экран', 'full'); flag('Журнал для теста', 'journal')
   show('Настройки', 'Сохраняются сразу', [['Назад', back], ...(isRooms() ? godItem(() => settings(back)) : []), ...(dev && back === mainMenu ? [['Сцены для проверки', labs, 'пробные трюки'] as Item] : []), ...(journal.notes.length ? [['Скачать журнал', () => journal.save(), `записей: ${journal.notes.length}`], ['Очистить журнал', () => { journal.clear(); settings(back) }]] as Item[] : []), ...(isRooms() || isDay() ? [] : [['Стереть прогресс', () => erase(() => settings(back))] as Item])], g)
 }
 function credits() {
