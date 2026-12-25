@@ -10,7 +10,7 @@ export type Mon = { state: 'true' | 'sampling' | 'disguised' | 'revealing' | 're
 export type Haunt = { kind: 'steps' | 'shape' | 'chase' | 'friend', x: number, z: number, a: number, t: number, look: Look, name: string, vid: number }
 export type Actor = {
   id: number, key: string, name: string, hero: Hero, acc: number, monster: boolean, bot: Script | null, on: boolean, off: number
-  x: number, z: number, a: number, vx: number, vz: number, q: number, queue: Input[], cur: Input | null, quiet: number, speed: number
+  x: number, z: number, a: number, vx: number, vz: number, q: number, queue: Input[], cur: Input | null, quiet: number, budget: number, speed: number
   st: 'ok' | 'hurt' | 'down' | 'dead' | 'out' | 'gone', sta: number, rest: number, tired: boolean, fear: number, slots: [ItemKind | '', ItemKind | ''], sel: number, torch: 0 | 1, cell: number
   act: Action | null, denied: string, vault: { t: number, d: number, x0: number, z0: number, x1: number, z1: number } | null, vaults: number[], shield: number, boost: number, skillCd: number, skillT: number, bleed: number, selfUp: boolean, drip: number, stride: number
   hide: number, seat: '' | 'car' | 'boat', phraseCd: number, workBeat: number, mirror: number, scream: number, chase: number, haunt: Haunt | null, nextHaunt: number, fate: Fate | '', via: string, at: number, pose: Pose, poseT: number
@@ -46,7 +46,7 @@ export class Match {
     this.n = this.actors.filter(a => !a.monster).length; this.duel = this.n === 1 && !training
   }
   add(p: Player, x: number, z: number): Actor {
-    const a: Actor = { id: this.actors.length + 1, ...p, bot: null, on: true, off: 0, x, z, a: 0, vx: 0, vz: 0, q: 0, queue: [], cur: null, quiet: 0, speed: 0, st: 'ok', sta: SURVIVOR.stamina, rest: 9, tired: false, fear: 0, slots: ['', ''], sel: 0, torch: 0, cell: ITEM.torchLife, act: null, denied: '', vault: null, vaults: [], shield: 0, boost: 0, skillCd: 0, skillT: 0, bleed: 0, selfUp: true, drip: 0, stride: 0, hide: -1, seat: '', phraseCd: 0, workBeat: 0, mirror: 0, scream: 0, chase: 0, haunt: null, nextHaunt: 20, fate: '', via: '', at: 0, pose: 'idle', poseT: 0, ghost: null, lit: false,
+    const a: Actor = { id: this.actors.length + 1, ...p, bot: null, on: true, off: 0, x, z, a: 0, vx: 0, vz: 0, q: 0, queue: [], cur: null, quiet: 0, budget: 1, speed: 0, st: 'ok', sta: SURVIVOR.stamina, rest: 9, tired: false, fear: 0, slots: ['', ''], sel: 0, torch: 0, cell: ITEM.torchLife, act: null, denied: '', vault: null, vaults: [], shield: 0, boost: 0, skillCd: 0, skillT: 0, bleed: 0, selfUp: true, drip: 0, stride: 0, hide: -1, seat: '', phraseCd: 0, workBeat: 0, mirror: 0, scream: 0, chase: 0, haunt: null, nextHaunt: 20, fate: '', via: '', at: 0, pose: 'idle', poseT: 0, ghost: null, lit: false,
       mon: p.monster ? { state: 'true', dir: 'in', t: 0, target: 0, snap: null, keep: 0, mask: null, left: 0, cd: 0, dash: TIME.graceNoAttack + (this.duel ? 0 : 4), dashT: 0, dashA: 0, stun: 0, wind: 0, rec: 0, hitLock: 0, together: 0, sabbed: false, no: '' } : null }
     this.actors.push(a); return a
   }
@@ -80,7 +80,7 @@ export class Match {
   options(a: Actor): Option[] {
     const out: { o: Option, s: number }[] = [], s = this.steps, m = a.mon, mask = this.masked(a)
     if (a.ghost) return this.ghostOptions(a); if (a.st === 'down') return a.selfUp ? [{ kind: 'self', id: 'me', d: SURVIVOR.selfRevive }] : []
-    if (!this.up(a) || a.vault || (m && !mask && m.state !== 'true')) return []; if (a.hide >= 0) return [{ kind: 'unhide', id: 'h' + a.hide, d: ACT.locker }]; if (a.seat) return [{ kind: 'unboard', id: a.seat, d: ACT.board }]
+    if (!this.up(a) || a.vault || (m && !mask && (m.state !== 'true' || m.stun > 0))) return []; if (a.hide >= 0) return [{ kind: 'unhide', id: 'h' + a.hide, d: ACT.locker }]; if (a.seat) return [{ kind: 'unboard', id: a.seat, d: ACT.board }]
     const add = (kind: string, id: string, d: number, x: number, z: number, pr: number, no = '', reach = ACT.reach, skip = -1) => { const q = Math.hypot(x - a.x, z - a.z); if (q > reach) return; if (skip >= 0 ? !sees(a.x, a.z, x, z, this.doors, skip) : !reaches(a.x, a.z, x, z, this.doors)) return; out.push({ o: { kind, id, d, ...(no ? { no } : {}) }, s: pr + q + (q > 0.5 ? 0.35 * turn(a.a, angle(x - a.x, z - a.z)) : 0) + (no ? 3 : 0) }) }
     const has = (k: ItemKind) => a.slots.includes(k), k = WORK_SCALE[this.n] ?? 1
     const work = (kind: string, id: string, x: number, z: number, ready = true, why = '') => { const w = this.workers(kind).filter(v => v !== a), item = NEED[kind]; add(kind, id, LEN[kind]! * k, x, z, 0.2, !ready ? why : w.length >= 2 ? 'busy' : item && !has(item) && !w.length ? 'need:' + item : '') }
@@ -90,7 +90,7 @@ export class Match {
       if (this.barred[d.id]) return m && !mask ? go('bash', ACT.breakBarricade, 0) : go('unbar', ACT.barricade, 0.5)
       go(this.open[d.id] ? 'close' : 'open', this.open[d.id] ? ACT.doorClose : ACT.doorOpen, 0.55); if (this.bars[d.id] && !m) go('bar', ACT.barricade, 1.6)
     })
-    if (m && !mask) { MAP.lockers.forEach(l => add('peek', 'h' + l.id, ACT.checkLocker, l.x, l.z, 0.2)); return out.sort((p, q) => p.s - q.s).map(v => v.o) }
+    if (m && !mask) { MAP.lockers.forEach(l => add('peek', 'h' + l.id, ACT.checkLocker, l.x, l.z, 0.2, this.time < TIME.graceNoAttack ? 'grace' : '')); return out.sort((p, q) => p.s - q.s).map(v => v.o) }
     CHECK.forEach((c, i) => add('lamp', 'l' + i, ACT.lamp, c.x, c.z + 0.35, 0.35, this.lamps[i]!.cd > 0 ? 'cooling' : ''))
     const P = ANCHOR.panel; if (!s.fuse) { if (m) add('fake', 'panel', 30, P.x, P.z, 0.2); else work('fuse', 'panel', P.x, P.z) } else if (s.crank < 1) work('crank', 'panel', P.x, P.z)
     if (m) { // под маской можно только изображать
@@ -132,7 +132,7 @@ export class Match {
   phrase(key: string, n: number) { const a = this.by(key); if (!a || !this.up(a) || a.phraseCd > 0 || (a.mon && !this.masked(a)) || a.hide >= 0) return; a.phraseCd = PHRASE.cooldown; const l = this.look(a).l; this.says.push({ src: a.id, n, x: a.x, z: a.z }); this.noise('voice:' + l.h, a.x, a.z, PHRASE.radius, a.id); if (a.fear > 0 && !a.mon) a.fear = Math.max(0, a.fear - 1) }
   enter(key: string, c: string): string {
     const a = this.by(key); if (!a || a.mon || !this.up(a) || dist(a, ANCHOR.keypad) > ACT.reach + 0.2) return 'far'; if (this.steps.crank < 1) return 'power'; if (!this.steps.code) return 'note'; if (this.keyWait > 0) return 'cooling'; if (this.codeOk) return ''
-    if (c !== this.code) { this.keyWait = ACT.keypadError; this.noise('buzzer', a.x, a.z, 12); return 'wrong' } this.codeOk = true; this.noise('accept', a.x, a.z, 12); return ''
+    if (c !== this.code) { this.keyWait = ACT.keypadError; this.noise('buzzer', a.x, a.z, 12); return 'wrong' } this.codeOk = true; this.steps.gate = 1; this.noise('accept', a.x, a.z, 12); return ''
   }
   /** Q: способность, маска, у призрака смена наблюдения. */
   ability(key: string, target = ''): string {
@@ -168,7 +168,7 @@ export class Match {
   jump(key: string): string {
     const a = this.by(key); if (!a || !this.up(a) || a.vault || a.seat || a.hide >= 0) return 'state'; const m = a.mon; if (m && (m.stun > 0 || m.wind > 0 || m.dashT > 0 || m.state === 'revealing')) return 'state'
     const w = MAP.windows.filter(w => dist(w, a) < 1.35).sort((p, q) => dist(p, a) - dist(q, a))[0]
-    if (w) { this.cancel(a); if (m) this.unsample(a); const s = w.axis === 'x' ? Math.sign(a.z - w.z) || 1 : Math.sign(a.x - w.x) || 1, r = m ? MONSTER.radius : SURVIVOR.radius, o = 0.12 + r + 0.12, end = w.axis === 'x' ? { x: w.x, z: w.z - s * o } : { x: w.x - s * o, z: w.z }; resolve(end, r, this.doors); a.vaults = a.vaults.filter(t => this.time - t < ACT.vaultWindow); const d = (m && !this.masked(a) ? MONSTER.vault : SURVIVOR.vault) + (a.vaults.length >= 2 ? ACT.vaultFatigue : 0); a.vaults.push(this.time); a.vault = { t: 0, d, x0: a.x, z0: a.z, x1: end.x, z1: end.z }; a.a = angle(end.x - a.x, end.z - a.z); this.noise('vault', a.x, a.z, NOISE.vault, a.id); return '' }
+    if (w) { this.cancel(a); if (m) this.unsample(a); const s = w.axis === 'x' ? Math.sign(a.z - w.z) || 1 : Math.sign(a.x - w.x) || 1, r = this.radius(a), o = 0.12 + r + 0.12, end = w.axis === 'x' ? { x: w.x, z: w.z - s * o } : { x: w.x - s * o, z: w.z }; resolve(end, r, this.doors); a.vaults = a.vaults.filter(t => this.time - t < ACT.vaultWindow); const d = (m && !this.masked(a) ? MONSTER.vault : SURVIVOR.vault) + (a.vaults.length >= 2 ? ACT.vaultFatigue : 0); a.vaults.push(this.time); a.vault = { t: 0, d, x0: a.x, z0: a.z, x1: end.x, z1: end.z }; a.a = angle(end.x - a.x, end.z - a.z); this.noise('vault', a.x, a.z, NOISE.vault, a.id); return '' }
     if (!m || m.state !== 'true') return 'window'; if (this.time < TIME.graceNoAttack && !this.training) return m.no = 'grace'; if (m.dash > 0) return m.no = 'cooling'; this.cancel(a); m.dashT = MONSTER.dashWarn + MONSTER.dashTime; m.dashA = a.cur && (a.cur.x || a.cur.z) ? angle(a.cur.x, a.cur.z) : a.a; m.dash = MONSTER.dashCooldown; this.noise('screech', a.x, a.z, NOISE.screech, a.id); return ''
   }
 
@@ -186,21 +186,24 @@ export class Match {
     const m = a.mon; if (a.st === 'down') return SURVIVOR.crawl; if (a.ghost) return GHOST.speed; if (m && !this.masked(a)) { const v = run ? MONSTER.run : sneak ? MONSTER.sneak : MONSTER.walk; return m.state === 'revealing' ? v * MONSTER.revealSlow : m.wind > 0 ? v * 0.75 : m.rec > 0 ? v * 0.45 : m.state === 'sampling' ? Math.min(v, MONSTER.sneak) : v }
     return (run ? SURVIVOR.run : sneak ? SURVIVOR.sneak : SURVIVOR.walk) * (a.boost > 0 ? SURVIVOR.hitBoost : 1)
   }
+  /** Под маской тело такого же размера, как у человека: иначе подмену выдаёт расстояние до стены. */
+  radius(a: Actor) { return a.mon && !this.masked(a) ? MONSTER.radius : SURVIVOR.radius }
   canRun(a: Actor) { return a.mon && !this.masked(a) ? true : a.st !== 'down' && !a.tired && a.sta > 0 }
   speeds(a: Actor): [number, number, number] { return [this.rate(a, false, false), this.rate(a, true, false), this.rate(a, false, true)] }
   locked(a: Actor): boolean { const m = a.mon; return !!a.vault || !!a.seat || a.hide >= 0 || (!!m && (m.dashT > 0 || m.stun > 0)) || (!!a.act && a.act.d >= 1) || (!this.up(a) && a.st !== 'down' && !a.ghost) }
+  /** budget: догонять можно только пропущенные тики, иначе частый ввод ускоряет. */
   private move(a: Actor, dt: number) {
-    a.quiet += dt; let steps = 0; const todo = a.queue.length > 3 ? 2 : 1; a.speed = 0; let run = false, sneak = false
+    a.quiet += dt; let steps = 0; a.budget = Math.min(4, a.budget + 1); const todo = a.queue.length > 3 && a.budget >= 2 ? 2 : 1; a.speed = 0; let run = false, sneak = false
     while (steps < todo) {
-      const i = a.queue.shift(); if (i) { a.cur = i; a.q = i.q } else if (a.quiet > NET.inputTimeout) a.cur = null; if (steps && !i) break; steps++
+      const i = a.queue.shift(); if (i) { a.cur = i; a.q = i.q } else if (a.quiet > NET.inputTimeout) a.cur = null; if (steps && !i) break; steps++; if (i) a.budget--
       const c = a.cur; if (!c) break; if (!i && !a.bot) break; if (this.locked(a)) { if (a.act && (c.x || c.z)) { a.act.moved += dt; if (a.act.moved > 0.35) this.cancel(a) } else if (a.act) a.act.moved = 0; if (a.st === 'ok' || a.st === 'hurt') a.a = a.vault || a.act || a.mon?.dashT ? a.a : c.a; continue }
       a.a = c.a; const go = Math.hypot(c.x, c.z); if (go < 0.05) continue; run = !!c.r && this.canRun(a) && !c.s; sneak = !!c.s && !run; const v = this.rate(a, run, sneak); a.speed = v * go
-      if (a.ghost) { a.x += c.x * v * dt; a.z += c.z * v * dt; this.tether(a); continue } slide(a, c.x * v * dt, c.z * v * dt, a.mon ? MONSTER.radius : SURVIVOR.radius, this.doors)
+      if (a.ghost) { a.x += c.x * v * dt; a.z += c.z * v * dt; this.tether(a); continue } slide(a, c.x * v * dt, c.z * v * dt, this.radius(a), this.doors)
       const human = !a.mon || this.masked(a); if (human && run) { a.sta = Math.max(0, a.sta - SURVIVOR.drain * dt); a.rest = 0; if (a.sta <= 0) { a.tired = true; this.noise('pant', a.x, a.z, 7, a.id) } }
       this.footstep(a, v * dt, run, sneak)
     }
     if (a.ghost) this.tether(a); if (!run) { a.rest += dt; if (a.rest > SURVIVOR.regenDelay) a.sta = Math.min(SURVIVOR.stamina, a.sta + SURVIVOR.regen * dt); if (a.sta >= SURVIVOR.restart) a.tired = false }
-    const v = a.vault; if (v) { v.t += dt; const k = Math.min(1, v.t / v.d); a.x = v.x0 + (v.x1 - v.x0) * k; a.z = v.z0 + (v.z1 - v.z0) * k; if (k >= 1) { a.vault = null; resolve(a, a.mon ? MONSTER.radius : SURVIVOR.radius, this.doors) } }
+    const v = a.vault; if (v) { v.t += dt; const k = Math.min(1, v.t / v.d); a.x = v.x0 + (v.x1 - v.x0) * k; a.z = v.z0 + (v.z1 - v.z0) * k; if (k >= 1) { a.vault = null; resolve(a, this.radius(a), this.doors) } }
     const p = a.poseT > 0 ? a.pose : this.poseOf(a, run, sneak); a.poseT -= dt; a.pose = p
   }
   private poseOf(a: Actor, run: boolean, sneak: boolean): Pose {
@@ -209,7 +212,7 @@ export class Match {
   }
   private footstep(a: Actor, d: number, run: boolean, sneak: boolean) {
     if (a.st === 'down') return; a.stride += d; if (a.stride < (run ? 2 : sneak ? 1.1 : 1.5)) return; a.stride = 0; if (a.hero === 'sofia' && a.skillT > 0 && !a.mon) return
-    const s = surfaceAt(a.x, a.z), r = run ? NOISE.run : sneak ? NOISE.sneak : NOISE.walk; this.noise((a.mon && !this.masked(a) ? 'claw:' : 'step:') + s, a.x, a.z, r, a.id); if (run && a.slots.includes('motor')) this.noise('clank', a.x, a.z, NOISE.motorRun, a.id)
+    const s = surfaceAt(a.x, a.z), r = run ? NOISE.run : sneak ? NOISE.sneak : NOISE.walk; this.noise((a.mon && !this.masked(a) ? 'claw:' : 'step:') + s, a.x, a.z, r, a.id); if (run && (a.slots.includes('motor') || (a.mon && this.look(a).k === 'motor'))) this.noise('clank', a.x, a.z, NOISE.motorRun, a.id)
   }
   private tether(a: Actor) { const g = a.ghost!, list = this.allies(a); if (g.mode > list.length) g.mode = a.st === 'out' && list.length ? 1 : 0; const t = g.mode ? list[g.mode - 1]! : { x: g.bx, z: g.bz }, r = g.mode ? GHOST.allyRadius : GHOST.bodyRadius, d = dist(a, t); if (d > r) { a.x = t.x + (a.x - t.x) / d * r; a.z = t.z + (a.z - t.z) / d * r } }
 
@@ -248,7 +251,7 @@ export class Match {
     switch (c.kind) {
       case 'open': this.open[n] = true; this.noise('door', a.x, a.z, NOISE.door, a.id); break
       case 'close': { const d = MAP.doors[n]!; if (this.actors.some(b => (this.up(b) || b.st === 'down') && inside(d, b.x, b.z, 0.3))) { this.noise('thud', d.x, d.z, NOISE.door, a.id); break } this.open[n] = false; this.noise('doorshut', a.x, a.z, NOISE.door, a.id); break }
-      case 'bar': this.open[n] = false; this.barred[n] = true; this.bars[n] = 0; this.noise('drag', a.x, a.z, 14, a.id); for (const b of this.actors) if (this.up(b)) resolve(b, b.mon ? MONSTER.radius : SURVIVOR.radius, this.doors); break
+      case 'bar': this.open[n] = false; this.barred[n] = true; this.bars[n] = 0; this.noise('drag', a.x, a.z, 14, a.id); for (const b of this.actors) if (this.up(b)) resolve(b, this.radius(b), this.doors); break
       case 'unbar': case 'bash': this.barred[n] = false; this.open[n] = true; this.noise(c.kind === 'bash' ? 'break' : 'drag', a.x, a.z, c.kind === 'bash' ? 26 : 14, a.id); break
       case 'hide': if (this.actors.some(b => b.hide === n)) { a.denied = 'locked'; this.noise('thud', a.x, a.z, 5, a.id) } else { const l = MAP.lockers[n]!; a.hide = n; const o = [[0, 1], [1, 0], [0, -1], [-1, 0]][l.q]!; a.x = l.x + o[0]! * 0.75; a.z = l.z + o[1]! * 0.75; resolve(a, SURVIVOR.radius, this.doors); a.a = angle(o[0]!, o[1]!); this.noise('locker', a.x, a.z, 6, a.id) } break
       case 'unhide': a.hide = -1; this.noise('locker', a.x, a.z, 6, a.id); break
@@ -300,7 +303,7 @@ export class Match {
     for (const k of ['shield', 'boost', 'skillCd', 'skillT', 'phraseCd', 'mirror', 'scream', 'chase'] as const) a[k] = Math.max(0, a[k] - dt); if (a.act && a.shield > 0 && a.act.d >= 1 && a.st === 'hurt' && a.act.kind !== 'board') a.shield = 0
     if (a.torch && !a.mon) a.cell = Math.max(0, a.cell - dt * 100 / ITEM.torchLife); if (a.ghost) { a.ghost.e = Math.min(GHOST.max, a.ghost.e + GHOST.regen * dt); a.ghost.wait = Math.max(0, a.ghost.wait - dt) }
     if (!a.on && !a.bot) { a.off += dt; if (a.off > NET.reconnect && a.st !== 'gone' && !a.fate) { if (a.mon) return this.end('void'); this.die(a, 'left') } } else a.off = 0
-    if (!a.mon && a.st === 'hurt' && a.speed) { a.drip += a.speed * dt; if (a.drip > 1.2) { a.drip = 0; this.effect('blood', a.x, a.z, SURVIVOR.bleedTrail) } }
+    if ((a.mon ? this.masked(a) && this.look(a).l.w : a.st === 'hurt') && a.speed) { a.drip += a.speed * dt; if (a.drip > 1.2) { a.drip = 0; this.effect('blood', a.x, a.z, SURVIVOR.bleedTrail) } }
     if (a.st === 'down') { const helped = this.actors.some(b => b.act?.kind === 'revive' && b.act.id === 'e' + a.id); if (!helped && (a.bleed -= dt) <= 0) this.die(a) }
     a.lit = this.litAt(a.x, a.z)
   }

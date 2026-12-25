@@ -2,6 +2,7 @@
 import { CHECK, FIRE, H, MAP, VISION, W, lights, ray, type Fx } from '@fifth/shared/index'
 import * as T from 'three'
 import { doors, known } from './predict'
+import { S } from './settings'
 const PX = 7, OX = 6, RAYS = 150, SPAN = 52, N = 256, cv = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', { alpha: false })!] as const }
 const tex = (c: HTMLCanvasElement) => { const t = new T.CanvasTexture(c); t.generateMipmaps = false; t.minFilter = T.LinearFilter; t.flipY = false; return t }
 const css = (n: number, k: number) => { const c = (s: number) => Math.min(255, Math.round((n >> s & 255) * k)); return `rgb(${c(16)},${c(8)},${c(0)})` }
@@ -10,16 +11,20 @@ export const U = {
 }
 function fan(g: CanvasRenderingContext2D, x: number, z: number, r: number, k: number, ox: number, oz: number, past = 0.3, from = 0, to = Math.PI * 2, n = RAYS) { g.beginPath(); if (to - from < 6.28) g.moveTo((x - ox) * k, (z - oz) * k); for (let i = 0; i <= n; i++) { const a = from + (to - from) * i / n, dx = Math.sin(a), dz = Math.cos(a), d = Math.min(r, ray(x, z, x + dx * r, z + dz * r, doors) * r + past); g.lineTo((x + dx * d - ox) * k, (z + dz * d - oz) * k) } g.closePath() }
 function glow(g: CanvasRenderingContext2D, x: number, z: number, r: number, color: number, k: number) { const q = g.createRadialGradient(x, z, 0, x, z, r); q.addColorStop(0, css(color, k)); q.addColorStop(0.35, css(color, k * 0.62)); q.addColorStop(0.7, css(color, k * 0.2)); q.addColorStop(1, '#000'); g.fillStyle = q }
+let wink = -1, winkAt = -9999
+export function blink(x: number, z: number) { let b = 0.5; lights.forEach((l, i) => { const d = Math.hypot(l.x - x, l.z - z); if (d < b) { b = d; wink = i; winkAt = performance.now() } }) }
 export class Lights {
   private lamp = cv((W + OX * 2) * PX, H * PX); private raw = cv((W + OX * 2) * PX, H * PX); private dyn = cv(N, N); private vis = cv(N, N); private sig = ''; tl = tex(this.lamp[0]); td = tex(this.dyn[0]); tv = tex(this.vis[0])
   constructor() {
     U.uLamp.value = this.tl; U.uDyn.value = this.td; U.uVis.value = this.tv; for (const t of [this.tl, this.td]) t.colorSpace = T.SRGBColorSpace
     const d = new Uint8Array(W * 4 * H * 4); for (const b of MAP.buildings) for (let j = Math.floor(b.z0 * 4); j < b.z1 * 4; j++) for (let i = Math.floor(b.x0 * 4); i < b.x1 * 4; i++) d[i + j * W * 4] = 255; const t = new T.DataTexture(d, W * 4, H * 4, T.RedFormat); t.minFilter = t.magFilter = T.LinearFilter; t.needsUpdate = true; U.uIn.value = t
   }
+  /** Лампа, которой мигает призрак: два коротких провала, при «меньше вспышек» один. */
+  private off(all: boolean) { const k = performance.now() - winkAt; return !all && k < 900 && (S.flash ? k < 700 : k % 500 < 260) ? wink : -1 }
   /** Пересобирает карту ламп, только если что-то изменилось. */
   bake(all = false) {
-    const s = known.doors.join('') + known.dark.join('') + known.power + all; if (s === this.sig) return; this.sig = s; const [, g] = this.raw, [, o] = this.lamp; g.globalCompositeOperation = 'source-over'; g.fillStyle = '#000'; g.fillRect(0, 0, 9999, 9999); g.globalCompositeOperation = 'lighter'
-    lights.forEach((l, i) => { if (l.b >= 0 ? known.dark[l.b] : !(all || known.power || i % 2 === 0)) return; const r = l.r * 1.25; fan(g, l.x, l.z, r, PX, -OX, 0, 0.35); glow(g, (l.x + OX) * PX, l.z * PX, r * PX, l.color, l.k * 0.92); g.fill() }); o.filter = 'blur(2.5px)'; o.globalCompositeOperation = 'copy'; o.drawImage(this.raw[0], 0, 0); o.filter = 'none'; this.tl.needsUpdate = true
+    const off = this.off(all), s = off + '|' + known.doors.join('') + known.dark.join('') + known.power + all; if (s === this.sig) return; this.sig = s; const [, g] = this.raw, [, o] = this.lamp; g.globalCompositeOperation = 'source-over'; g.fillStyle = '#000'; g.fillRect(0, 0, 9999, 9999); g.globalCompositeOperation = 'lighter'
+    lights.forEach((l, i) => { if (i === off) return; if (l.b >= 0 ? known.dark[l.b] : !(all || known.power || i % 2 === 0)) return; const r = l.r * 1.25; fan(g, l.x, l.z, r, PX, -OX, 0, 0.35); glow(g, (l.x + OX) * PX, l.z * PX, r * PX, l.color, l.k * 0.92); g.fill() }); o.filter = 'blur(2.5px)'; o.globalCompositeOperation = 'copy'; o.drawImage(this.raw[0], 0, 0); o.filter = 'none'; this.tl.needsUpdate = true
   }
   frame(eye: { x: number, z: number, a: number, torch: boolean, lit: boolean, blind?: boolean, still?: boolean } | null, torches: { x: number, z: number, a: number }[], fx: Fx[], calm: boolean, mid: { x: number, z: number }) {
     const t = U.uTime.value, k = N / SPAN, ox = mid.x - SPAN / 2, oz = mid.z - SPAN / 2; U.uMid.value.set(mid.x, mid.z); const [, g] = this.dyn, [, v] = this.vis; g.globalCompositeOperation = 'source-over'; g.fillStyle = '#000'; g.fillRect(0, 0, N, N); g.globalCompositeOperation = 'lighter'
