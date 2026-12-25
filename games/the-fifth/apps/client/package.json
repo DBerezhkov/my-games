@@ -1,0 +1,1 @@
+{"name":"@fifth/client","private":true,"version":"0.1.0","type":"module","exports":{".":"./src/index.ts","./*":"./src/*.ts"},"dependencies":{"@colyseus/sdk":"^0.18.10","@fontsource-variable/onest":"^6.0.0","three":"^0.188.0"}}
