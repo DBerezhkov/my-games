@@ -20,8 +20,10 @@ interface Live { room: Room; socks: (Socket | null)[]; claim: Socket | null; tic
 
 export interface Host { http: ReturnType<typeof createServer>; base: string }
 /** host - общий сервер всех игр: игра живёт по адресу base и сама порт не занимает */
-export function createApp(dbPath: string, dev = false, host?: Host) {
-  const store = new Store(dbPath);
+/** Где лежат комнаты: файл sqlite или база общего сервера */
+export type Rooms = Pick<Store, "load" | "save" | "close">;
+export function createApp(at: string | Rooms, dev = false, host?: Host) {
+  const store: Rooms = typeof at === "string" ? new Store(at) : at;
   const live = new Map<string, Live>();
 
   const handle = async (req: IncomingMessage, res: ServerResponse) => {

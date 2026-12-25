@@ -16,7 +16,7 @@ const DIR = path.join(DATA_ROOT, 'worlds');
 fs.mkdirSync(DIR, { recursive: true });
 
 const files = new Map<string, WorldFile>();
-const db = process.env.DATABASE_URL ? new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 3, connectionTimeoutMillis: 10000 }) : null;
+export const db = process.env.DATABASE_URL ? new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 3, connectionTimeoutMillis: 10000 }) : null;
 db?.on('error', e => console.error('Postgres, обрыв связи:', e.message)); // без слушателя обрыв уронил бы все игры
 
 const SCHEMA = `CREATE TABLE IF NOT EXISTS worlds (
@@ -45,6 +45,13 @@ CREATE TABLE IF NOT EXISTS heroes (
   equipment text NOT NULL DEFAULT '',
   saved_at timestamptz,
   PRIMARY KEY (world_id, slot)
+);
+CREATE TABLE IF NOT EXISTS two_souls_players (
+  token text PRIMARY KEY,
+  name text NOT NULL,
+  first_seen timestamptz NOT NULL DEFAULT now(),
+  last_seen timestamptz NOT NULL DEFAULT now(),
+  visits integer NOT NULL DEFAULT 1
 )`;
 
 function addWorld(wf: WorldFile) {
