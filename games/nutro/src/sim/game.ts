@@ -3,6 +3,7 @@ import { CAGE, cell, CLAY, FIRE, fits, floorY, free, HOLE, HOOK, KOSTYA, notes, 
 export type ItemId = 'crank' | 'pin' | 'mask' | 'tank' | 'charge' | 'blaster' | 'bandage'
 export const NAMES: Record<ItemId, string> = { crank: 'Рукоять лебёдки', pin: 'Шкворень', mask: 'Маска', tank: 'Баллон', charge: 'Ящик аммонита', blaster: 'Взрывная машинка', bandage: 'Бинт' }
 export const USE: Record<ItemId, string> = { crank: 'Нужна клети в Рудном дворе', pin: 'Держит барабан клети', mask: 'Для нырка в Сифоне', tank: 'Для нырка в Сифоне', charge: 'Столб в Котле держит всю гору', blaster: 'Столб в Котле держит всю гору', bandage: '' }
+/** walk: без врагов, только для тестов и съёмки, в меню его нет */
 export type Diff = 'walk' | 'easy' | 'norm' | 'hard'
 export const DIFF: Record<Diff, { name: string; text: string; n: number; speed: number; ear: number; lives: number }> = {
   norm: { name: 'Внизу', text: 'Двое. Поймают трижды, и конец', n: 2, speed: 1, ear: 1, lives: 3 }, easy: { name: 'Сытый день', text: 'Один, и он туговат на ухо', n: 1, speed: 0.88, ear: 0.8, lives: 4 },

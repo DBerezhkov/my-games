@@ -3,6 +3,7 @@ import { cell, doorAt, path, pos, snap, walkable } from './nav'
 
 export type ItemId = KeyId | 'crowbar' | 'cutters' | 'gateKey' | 'fuse' | 'crank' | 'pills' | 'alarm' | 'bear'
 export const NAMES: Record<ItemId, string> = { houseKey: 'Ключ от дома', cellarKey: 'Ключ от погреба', shedKey: 'Ключ от сарая', gateKey: 'Ключ от калитки', crowbar: 'Гвоздодёр', cutters: 'Кусачки', fuse: 'Пробка для щитка', crank: 'Ручка лебёдки', pills: 'Снотворное', alarm: 'Будильник', bear: 'Плюшевый мишка' }
+/** walk: без врагов, только для тестов и съёмки, в меню его нет */
 export type Diff = 'walk' | 'easy' | 'norm' | 'hard'
 export const DIFF: Record<Diff, { name: string; text: string; speed: number; ear: number; eye: number; round: number }> = {
   easy: { name: 'Тихая ночь', text: 'Она медленнее и хуже слышит', speed: 0.86, ear: 0.75, eye: 0.8, round: 230 }, norm: { name: 'Обычная ночь', text: 'Как задумано', speed: 1, ear: 1, eye: 1, round: 180 },
