@@ -1,0 +1,12 @@
+/** Голова зайца изнутри: поролон, две прорези, запотевшая сетка. Рисунок изнанки свой, форма прорезей в svg */
+import type { Game } from '../sim/game'
+export const maskSvg = (img: string) => `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1600 900" preserveAspectRatio="none"><defs><filter id="mb" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="17"/></filter><pattern id="mp" width="520" height="520" patternUnits="userSpaceOnUse"><image href="${img}" xlink:href="${img}" width="520" height="520"/></pattern><mask id="mm"><rect width="1600" height="900" fill="#fff"/><g filter="url(#mb)" fill="#000"><path d="M205 440C215 285 370 205 535 222C690 238 762 330 756 452C750 585 640 652 485 655C318 658 196 588 205 440Z"/><path d="M1395 440C1385 285 1230 205 1065 222C910 238 838 330 844 452C850 585 960 652 1115 655C1282 658 1404 588 1395 440Z"/><path d="M690 365H910V505H690Z"/></g></mask><radialGradient id="mg" cx=".5" cy=".48" r=".62"><stop offset=".45" stop-color="#050203" stop-opacity=".5"/><stop offset="1" stop-color="#020101" stop-opacity=".94"/></radialGradient></defs><g mask="url(#mm)"><rect width="1600" height="900" fill="#150c0a"/><rect width="1600" height="900" fill="url(#mp)" opacity=".5"/><rect width="1600" height="900" fill="url(#mg)"/></g></svg>`
+export class Mask {
+  private box = document.createElement('div'); private fog = document.createElement('div'); private blind = document.createElement('div'); private t = 0; private last = ''
+  constructor(after: HTMLElement) { this.box.id = 'mask'; this.fog.id = 'fog'; this.blind.id = 'blind'; this.box.innerHTML = maskSvg('tex/lining.webp'); after.after(this.fog, this.box, this.blind) }
+  /** head 0..1: голову опускают сверху. Качается от шага и дыхания */
+  frame(g: Game | null, dt: number) {
+    this.t += dt; const h = g ? g.head : 0, w = g?.p.moving ? (g.p.running ? 1 : 0.45) : 0, b = Math.sin(this.t * 1.9), x = Math.sin(this.t * 6.2) * w * 0.9, y = -120 * (1 - h) + Math.abs(Math.sin(this.t * 6.2)) * w * 1.6 + b * 0.35, s = `translate(${x.toFixed(2)}%,${y.toFixed(2)}%) rotate(${(x * 0.5 + (h > 0 && h < 1 ? (1 - h) * 9 : 0)).toFixed(2)}deg)`
+    if (s !== this.last) { this.last = s; this.box.style.transform = s; this.box.style.visibility = h > 0.01 ? 'visible' : 'hidden' } this.fog.style.opacity = g && h > 0.6 ? String(Math.max(0, Math.min(0.96, g.fog ** 1.6 * 0.95 + (0.05 + g.fog * 0.1) * Math.max(0, b))).toFixed(3)) : '0'; this.blind.classList.toggle('on', !!g?.blind)
+  }
+}

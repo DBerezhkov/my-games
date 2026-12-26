@@ -1,0 +1,7 @@
+:root{--paper:#f0e4d0;--ink:#2c1a1a;--red:#a3242c;--dim:#b8a596;--night:#0b0506;--title:linear-gradient(178deg,#fff1d8 25%,#e0a040 60%,#a3242c 92%)}
+#mask,#blind,#fog{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#mask{will-change:transform;transform:translateY(-120%)}#mask svg{position:absolute;inset:-7%;width:114%;height:114%;display:block}
+#fog{opacity:0;background:radial-gradient(circle at 31% 58%,rgba(235,240,238,.95) 0,transparent 1.300%),radial-gradient(circle at 38% 41%,rgba(235,240,238,.8) 0,transparent .9%),radial-gradient(circle at 64% 55%,rgba(235,240,238,.9) 0,transparent 1.100%),radial-gradient(circle at 71% 38%,rgba(235,240,238,.8) 0,transparent .8%),radial-gradient(ellipse 62% 70% at 50% 70%,rgba(214,222,220,.97),rgba(196,206,204,.86) 60%,rgba(180,190,190,.7))}
+#blind{display:none;background:linear-gradient(180deg,#160508 0,#3a0d12 30%,#2c0a0e 70%,#120406 88%,transparent 95%)}#blind.on{display:block}
+#warn{white-space:pre-line}#warn b{font-size:30px}
+.sheet img{max-height:46dvh;object-fit:contain}
