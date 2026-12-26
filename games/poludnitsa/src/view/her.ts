@@ -14,7 +14,7 @@ export class Her {
   get head() { return this.f.n.head.getWorldPosition(new THREE.Vector3()) }
   private mouth(k: number, dt: number) { this.open += (k - this.open) * Math.min(1, dt * 9); this.jaw.position.set(0, -0.055 * this.open, 0.004 * this.open); this.jaw.rotation.x = 0.30 * this.open }
   frame(g: Game, dt: number, face: number, cam: THREE.PerspectiveCamera) {
-    const h = g.her, f = this.f; this.t += dt; if (face > 0) { f.root.scale.setScalar(1); this.mouth(face > 0.12 ? 1 : 0, dt); f.grab(cam, g.p.yaw, face, dt, 0.46, 0.13); f.cur.lean = REACH.lean; return }
+    const h = g.her, f = this.f; this.t += dt; if (face > 0) { f.root.scale.setScalar(1); this.mouth(face > 0.12 ? 1 : 0, dt); f.grab(cam, g.p.yaw, face, dt, 0.33, 0.13); f.cur.lean = REACH.lean; return }
     const on = !['none', 'gone'].includes(h.st); this.seen = Math.max(0, Math.min(1, this.seen + (on ? dt * 1.6 : -dt * 3))); f.root.visible = this.seen > 0.01; if (!f.root.visible) return
     const q = h.st === 'hunt' ? POSES.hunt : h.st === 'tear' && h.speed < 0.3 ? POSES.tear : h.st === 'talk' ? POSES.talk : h.st === 'edge' || h.st === 'greet' || h.st === 'stare' ? POSES.watch : h.speed > 0.3 ? POSES.walk : POSES.stand
     f.pose(q, dt, Math.min(2.2, h.speed), 5); if (q === POSES.tear) { const b = Math.abs(Math.sin(this.t * 7)); f.n.armL.rotation.x += b * 0.5; f.n.armR.rotation.x += Math.abs(Math.cos(this.t * 6)) * 0.5 } if (h.st !== 'hunt' && Math.sin(this.t * 0.9) > 0.93) f.n.head.rotation.z += 0.25

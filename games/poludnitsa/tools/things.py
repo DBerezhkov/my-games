@@ -213,7 +213,7 @@ def lady():
     shell(m, lambda d: True, skull, 'face'); o = Vector((0, FY - .1, .02))
     for s in (-1, 1): m.ball((.0085, .0085, .006), tuple(o + Vector((s * .038, .022, .066))), 'glow', tint=0xffe9b8, n=10)
     m.ball((.022, .05, .012), tuple(o + Vector((0, -.085, .038))), 'glow', tint=0x3a0c02, n=12)
-    for i in range(9): x = -.032 + i * .008; L = m.r.uniform(.008, .017); m.tube([tuple(o + Vector((x, -.062 - x * x * 3, .092 - x * x * 14))), tuple(o + Vector((x + m.r.uniform(-.002, .002), -.062 - L, .092 - x * x * 14)))], lambda t: .0036 - .0022 * t, 'burn', 6, 0xffe8c8)
+    for i in range(9): x = -.032 + i * .008; L = m.r.uniform(.008, .017); m.tube([tuple(o + Vector((x, -.062 - x * x * 3, .092 - x * x * 14))), tuple(o + Vector((x + m.r.uniform(-.002, .002), -.062 - L, .092 - x * x * 14)))], lambda t: .0029 - .0019 * t, 'burn', 6, 0xd8b890)
     # платок: купол с вырезом под лицо, концы на груди
     def scarf(u, v):
         a = (u - .5) * 2 * P; t = v * 2.35; r = 1.0; s = math.sin(t); hood = .055 * g(a, 1.1) * s; q = Vector((math.sin(a) * s * (.124 + .02 * math.sin(a * 11 + t * 3) * .35), math.cos(t) * .195, math.cos(a) * s * .138 + hood)); return q
@@ -229,11 +229,10 @@ def lady():
     for s in (-1, 1): m.sheet(lambda u, v, s=s: Vector((s * (.03 + .09 * u * (.7 + v)), FY - .27 - .34 * v + .05 * u, .10 + .05 * v + .015 * math.sin(u * 9))), 8, 10, 'platok', (.5, 1))
     m.sheet(lambda u, v: Vector((math.sin((u - .5) * 3.6) * (.12 + .13 * v), FY - .19 - .30 * v, -math.cos((u - .5) * 3.6) * (.11 + .09 * v) + .012 * math.sin(u * 26) * v)), 30, 8, 'platok', (1.6, 1)) 
     for i in range(84): # венок из колосьев
-        a = i / 84 * 2 * P; k = (i % 4) * .010; q = o + Vector((math.sin(a) * (.122 + k * .6), .088 + k + .018 * math.cos(a), math.cos(a) * (.142 + k * .6) + .004)); d = Vector((math.cos(a), m.r.uniform(-.12, .32), -math.sin(a))) + Vector((math.sin(a), 0, math.cos(a))) * m.r.uniform(0, .35); m.tube([tuple(q - d * .05), tuple(q), tuple(q + d * .045), tuple(q + d * .07), tuple(q + d * .095)], lambda t: .0014 + .0040 * g(t - .74, .15), 'straw', 6, (0xf0d890, 0xb89858, 0xfff0b0)[i % 3], warp=.25)
+        a = i / 84 * 2 * P; k = (i % 4) * .010; q = o + Vector((math.sin(a) * (.122 + k * .6), .088 + k + .018 * math.cos(a), math.cos(a) * (.142 + k * .6) + .004)); d = Vector((math.cos(a), m.r.uniform(-.12, .32), -math.sin(a))) + Vector((math.sin(a), 0, math.cos(a))) * m.r.uniform(0, .35); m.tube([tuple(q - d * .05), tuple(q), tuple(q + d * .045), tuple(q + d * .07), tuple(q + d * .095)], lambda t: .0009 + .0027 * g(t - .74, .15), 'straw', 6, (0xf0d890, 0xb89858, 0xfff0b0)[i % 3], warp=.25)
         for w in (-1, 0, 1): e = q + d * .085; m.tube([tuple(e), tuple(e + d * .055 + Vector((.012 * w * math.sin(a), .014 * abs(w) + .006, .012 * w * math.cos(a))))], .0007, 'straw', 3, 0xe8c878, cap=False)
-        a = i / 24 * 2 * P; q = o + Vector((math.sin(a) * .128, .098 + .012 * math.sin(i * 2.3), math.cos(a) * .135 + .012)); d = Vector((math.cos(a) * .8 + math.sin(a) * .25, .35 + .3 * math.sin(i * 1.7), -math.sin(a) * .8 + math.cos(a) * .3)); m.tube([tuple(q - d * .05), tuple(q), tuple(q + d * .07), tuple(q + d * .13)], lambda t: .004 + .009 * g(t - .75, .22), 'straw', 6, 0xf0d890)
     m = M('pol_jaw', False); shell(m, lower, lambda d: (face(d)[0] * 1.01, face(d)[1]), 'face'); shell(m, lower, lambda d: (face(d)[0] * .93, .12), 'burn')
-    for i in range(8): x = -.028 + i * .008; m.tube([tuple(o + Vector((x, -.074 - x * x * 4, .088 - x * x * 14))), tuple(o + Vector((x, -.074 + m.r.uniform(.006, .013), .088 - x * x * 14)))], lambda t: .0034 - .002 * t, 'burn', 6, 0xffe8c8)
+    for i in range(8): x = -.028 + i * .008; m.tube([tuple(o + Vector((x, -.074 - x * x * 4, .088 - x * x * 14))), tuple(o + Vector((x, -.074 + m.r.uniform(.006, .013), .088 - x * x * 14)))], lambda t: .0028 - .0017 * t, 'burn', 6, 0xd8b890)
     m = M('pol_neck', False); m.tube([(0, -.07, -.015), (0, .06, 0), (0, .2, .01)], lambda t: .062 - .018 * math.sin(t * P), 'burn', 16, warp=.10); [m.tube([(s * .03, -.05, .04), (s * .018, .08, .036), (s * .034, .18, .02)], .008, 'burn', 6) for s in (-1, 1)]
     def fold(a, y, n=11): return .035 * math.sin(a * n + 1.6 * math.sin(y * 3)) + .022 * nz((math.cos(a) * 1.3, y * 2.2, math.sin(a) * 1.3), 1.6)
     m = M('pol_hips', False); L = 1.24 # подол до земли

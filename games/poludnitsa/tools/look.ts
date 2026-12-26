@@ -10,7 +10,7 @@ import { inCellar, inside, DEEP, WINS } from '../src/sim/map'
 import { hits, sunAt } from '../src/sim/sun'
 import { View } from '../src/view/scene'
 interface V { at?: number[]; to?: number[]; eye?: number; pitch?: number; h?: number; open?: number; her?: [number, number, string]; face?: number; menu?: number; done?: string[]; has?: string[]; up?: boolean; stage?: string; spot?: number[]; door?: boolean; crouch?: boolean; prog?: number; flood?: number }
-const gl = Object.assign(fake(), { setRenderTarget() {} }), v = new View(null as never, gl) as any, s = v.stage; s.lib = readThings(new Uint8Array(readFileSync(process.env.THINGS ?? 'public/things.bin')).buffer); for (const f of readdirSync('public/tex')) if (f.endsWith('.webp')) s.tex[f.slice(0, -5)] = await image(f, 'public/tex/' + f); let T = Date.now()
+const gl = Object.assign(fake(), { setRenderTarget() {} }), v = new View(null as never, gl) as any, s = v.stage; v.bright = 1.15; s.lib = readThings(new Uint8Array(readFileSync(process.env.THINGS ?? 'public/things.bin')).buffer); for (const f of readdirSync('public/tex')) if (f.endsWith('.webp')) s.tex[f.slice(0, -5)] = await image(f, 'public/tex/' + f); let T = Date.now()
 v.g = new Game(5, 'norm'); await v.build(async () => {}, () => {}); let tr = 0, me = 0; s.scene.traverse((o: any) => { if (o.isMesh) { me++; tr += (o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1) } }); console.log('сцена', Math.round((Date.now() - T) / 100) / 10, 'с, предметов', me, 'треугольников', Math.round(tr)); T = Date.now()
 const w = +(process.env.LOOK_W ?? 480), h = Math.round(w * 9 / 16), views: V[] = JSON.parse(process.env.LOOK_VIEWS!)
 const out = views.map(q => {
