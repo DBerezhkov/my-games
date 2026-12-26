@@ -1,7 +1,7 @@
 {
   "compilerOptions": {
     "target": "ES2023", "module": "ESNext", "moduleResolution": "bundler", "strict": true, "noEmit": true, "skipLibCheck": true,
-    "lib": ["ES2023", "DOM", "DOM.Iterable"], "types": ["node", "vite/client"], "allowImportingTsExtensions": true, "resolveJsonModule": true, "noFallthroughCasesInSwitch": true
+    "lib": ["ES2023", "DOM", "DOM.Iterable"], "types": ["node", "vite/client"], "allowImportingTsExtensions": true, "paths": { "@fifth/shared/*": ["./packages/shared/src/*"], "@fifth/content/*": ["./content/src/*"] }, "resolveJsonModule": true, "noFallthroughCasesInSwitch": true
   },
   "include": ["apps/*/src", "packages/*/src", "content/src", "tests", "tools", "*.ts", "apps/client/vite.config.ts"]
 }

@@ -31,8 +31,8 @@ class Device {
     this.win = win; return { set: (k: string, x: string) => proto.setItem.call(this.store, k, x), del: (k: string) => proto.removeItem.call(this.store, k), get: (k: string) => this.store.getItem(k), close: async () => { on.pagehide?.(); await Promise.all(jobs); await new Promise(r => setTimeout(r, 60)) } }
   }
 }
-test('у каждой из 27 игр своё поле', async () => {
-  const c = (await sql.query("SELECT column_name n FROM information_schema.columns WHERE table_name = 'players'")).rows.map(r => r.n); for (const g of GAMES) expect(c).toContain(field(g.id)); expect(c.length).toBe(27 + 4)
+test('у каждой из 28 игр своё поле', async () => {
+  const c = (await sql.query("SELECT column_name n FROM information_schema.columns WHERE table_name = 'players'")).rows.map(r => r.n); for (const g of GAMES) expect(c).toContain(field(g.id)); expect(c.length).toBe(28 + 4)
 })
 test('сохранение уходит в базу, возвращается в чистый браузер и на другое устройство', async () => {
   const a = new Device(); a.store.setItem('vnuchek-ends', '["rassvet"]') // играл ещё до базы

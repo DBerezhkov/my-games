@@ -1,4 +1,4 @@
 {
-  "compilerOptions": { "target": "ES2023", "module": "ESNext", "moduleResolution": "bundler", "lib": ["ES2024", "DOM", "DOM.Iterable"], "types": ["node", "vite/client"], "strict": true, "noEmit": true, "skipLibCheck": true, "allowImportingTsExtensions": true, "jsx": "react-jsx" },
-  "include": ["server", "hub", "tests", "tools"]
+  "compilerOptions": { "target": "ES2023", "module": "ESNext", "moduleResolution": "bundler", "lib": ["ES2024", "DOM", "DOM.Iterable"], "types": ["node", "vite/client"], "strict": true, "noEmit": true, "skipLibCheck": true, "allowImportingTsExtensions": true, "jsx": "react-jsx", "paths": { "@fifth/shared/*": ["./games/the-fifth/packages/shared/src/*"], "@fifth/content/*": ["./games/the-fifth/content/src/*"] } },
+  "include": ["server", "hub", "tests", "tools", "vitest.config.ts"]
 }
