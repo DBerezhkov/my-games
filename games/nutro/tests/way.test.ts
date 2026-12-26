@@ -15,7 +15,7 @@ it('записки, Костя, глина, щель и все места под
 it('раскладка: каждая вещь лежит в известном месте, нужное не лежит у входа', () => { for (let s = 0; s < 400; s++) { const g = new Game(s * 13); expect(g.items.length).toBe(8); const k = g.items.map(i => `${i.x} ${i.z}`); expect(new Set(k).size).toBe(8) } })
 it('раскладка зависит от зерна', () => { const f = (s: number) => new Game(s).items.map(i => i.x.toFixed(1)).join(); expect(f(1)).not.toBe(f(2)); expect(f(3)).toBe(f(3)) })
 
-const duel = (d: number, st = 'patrol') => { const g = new Game(3, 'easy'), r = room('lake'), b = new Bot(g), a = pos(snap(r.x, r.z)); Object.assign(g.p, a, { blood: 0 }); g.drops = []; const h = g.hunters[0], q = pos(snap(a.x + d, a.z)); Object.assign(h, q, { st, tx: a.x, tz: a.z, t: 0, goal: -1, path: [], cool: 0 }); return { g, b, h } }
+const duel = (d: number, st = 'patrol') => { const g = new Game(3), r = room('lake'), b = new Bot(g), a = pos(snap(r.x, r.z)); g.hunters.length = 1; Object.assign(g.p, a, { blood: 0 }); g.drops = []; const h = g.hunters[0], q = pos(snap(a.x + d, a.z)); Object.assign(h, q, { st, tx: a.x, tz: a.z, t: 0, goal: -1, path: [], cool: 0 }); return { g, b, h } }
 it('замер и не дышит: обнюхал и ушёл. Дышит: поймал. Шевельнулся: поймал', () => {
   const a = duel(1.8); a.b.inp.hold = true; for (let i = 0; i < 60 * 8.5; i++) { a.b.tick(); if (a.b.log.includes('away')) break } expect(a.b.log).toContain('sniff'); expect(a.b.log).toContain('away'); expect(a.g.caught).toBe(0)
   const c = duel(1.8); c.b.tick(60 * 6); expect(c.b.log).toContain('catch'); const e = duel(1.8); e.b.inp.hold = true; e.b.tick(90); expect(e.g.caught).toBe(0); e.b.inp.mf = 1; e.b.tick(60 * 3); expect(e.b.log).toContain('catch')
@@ -26,7 +26,7 @@ it('бег слышно далеко, крадущегося нет, камен�
   const t = duel(5); t.h.t = 99; t.b.inp.yaw = Math.PI / 2; t.b.inp.pitch = -0.4; t.b.tick(); t.g.throwStone(); t.b.tick(100); expect(t.b.log).toContain('stone'); expect(['listen', 'go', 'search']).toContain(t.h.st); expect(t.h.tx).toBeLessThan(t.g.p.x)
 })
 it('идёт по крови, глина и бинт след прерывают', () => {
-  const g = new Game(3, 'easy'), b = new Bot(g); g.hunters[0].x = 28; g.hunters[0].z = 20; g.hunters[0].t = 99; b.goto(14, 22); expect(g.drops.length).toBeGreaterThan(4); const d = g.drops[2]; Object.assign(g.hunters[0], { x: d.x, z: d.z, st: 'patrol', t: 5, cool: 99 }); b.tick(60 * 1); expect(b.log).toContain('scent')
+  const g = new Game(3), b = new Bot(g); g.hunters.length = 1; g.hunters[0].x = 28; g.hunters[0].z = 20; g.hunters[0].t = 99; b.goto(14, 22); expect(g.drops.length).toBeGreaterThan(4); const d = g.drops[2]; Object.assign(g.hunters[0], { x: d.x, z: d.z, st: 'patrol', t: 5, cool: 99 }); b.tick(60 * 1); expect(b.log).toContain('scent')
   const n = g.drops.length; g.p.clay = 50; g.hunters = []; b.goto(18, 26); expect(g.drops.length).toBeLessThanOrEqual(n)
 })
 it('поймали: жизнь минус, вещь осталась там, сохранение цело, третий раз последний', () => {

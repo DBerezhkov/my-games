@@ -4,10 +4,12 @@ import { cell, doorAt, path, pos, snap, walkable } from './nav'
 export type ItemId = KeyId | 'crowbar' | 'cutters' | 'gateKey' | 'fuse' | 'crank' | 'pills' | 'alarm' | 'bear'
 export const NAMES: Record<ItemId, string> = { houseKey: 'Ключ от дома', cellarKey: 'Ключ от погреба', shedKey: 'Ключ от сарая', gateKey: 'Ключ от калитки', crowbar: 'Гвоздодёр', cutters: 'Кусачки', fuse: 'Пробка для щитка', crank: 'Ручка лебёдки', pills: 'Снотворное', alarm: 'Будильник', bear: 'Плюшевый мишка' }
 /** walk: без врагов, только для тестов и съёмки, в меню его нет */
-export type Diff = 'walk' | 'easy' | 'norm' | 'hard'
-export const DIFF: Record<Diff, { name: string; text: string; speed: number; ear: number; eye: number; round: number }> = {
-  easy: { name: 'Тихая ночь', text: 'Она медленнее и хуже слышит', speed: 0.86, ear: 0.75, eye: 0.8, round: 230 }, norm: { name: 'Обычная ночь', text: 'Как задумано', speed: 1, ear: 1, eye: 1, round: 180 },
-  hard: { name: 'Кошмар', text: 'Быстрая, чуткая, часто проверяет кровать', speed: 1.12, ear: 1.25, eye: 1.2, round: 140 }, walk: { name: 'Осмотр дома', text: 'Бабушки нет, можно спокойно походить', speed: 0, ear: 0, eye: 0, round: 1e9 },
+export type Diff = 'walk' | 'norm' | 'hard'
+/** first: с какой ночи начинается, ночей всего пять, капканы стоят со второй */
+export const DIFF: Record<Diff, { name: string; text: string; speed: number; ear: number; eye: number; round: number; first: number }> = {
+  norm: { name: 'Сложно', text: 'Пять ночей. Она быстрая и чуткая', speed: 1.06, ear: 1.12, eye: 1.1, round: 160, first: 1 },
+  hard: { name: 'Прям пиздец', text: 'Три ночи вместо пяти, капканы сразу', speed: 1.2, ear: 1.4, eye: 1.35, round: 115, first: 3 },
+  walk: { name: '', text: '', speed: 0, ear: 0, eye: 0, round: 1e9, first: 1 },
 }
 export interface Input { mx: number; mf: number; run: boolean; crouch: boolean; hold: boolean; yaw: number; pitch: number }
 export const noInput = (): Input => ({ mx: 0, mf: 0, run: false, crouch: false, hold: false, yaw: 0, pitch: 0 })
@@ -35,7 +37,7 @@ export class Game {
   private odd = { t: 50, left: [] as string[] }; tv = 0; rock = 0; private boardOn = -1; caught = 0
   constructor(public seed: number, public diff: Diff = 'norm', save?: Save) {
     this.rng = new Rng(seed); for (let i = 0; i < 5; i++) this.rng.next(); this.code = Array.from({ length: 4 }, () => String(1 + this.rng.int(9))).join('')
-    if (save) { Object.assign(this, { night: save.night, boards: save.boards, chain: save.chain, gateLock: save.gate, fuse: save.fuse, crank: save.crank, winch: save.winch, safe: save.safe, time: save.time, teaDone: save.teaDone, items: save.items.map(i => ({ ...i })) }); this.diff = save.diff; this.seen = new Set(save.seen); save.locked.forEach((v, i) => { this.doors[i].locked = v }) } else this.scatter()
+    if (save) { Object.assign(this, { night: save.night, boards: save.boards, chain: save.chain, gateLock: save.gate, fuse: save.fuse, crank: save.crank, winch: save.winch, safe: save.safe, time: save.time, teaDone: save.teaDone, items: save.items.map(i => ({ ...i })) }); this.diff = save.diff; this.seen = new Set(save.seen); save.locked.forEach((v, i) => { this.doors[i].locked = v }) } else { this.night = this.D.first; this.scatter() }
     if (save) this.rng.s = save.rng
     this.startNight()
   }

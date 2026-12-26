@@ -4,10 +4,11 @@ export type ItemId = 'crank' | 'pin' | 'mask' | 'tank' | 'charge' | 'blaster' | 
 export const NAMES: Record<ItemId, string> = { crank: 'Рукоять лебёдки', pin: 'Шкворень', mask: 'Маска', tank: 'Баллон', charge: 'Ящик аммонита', blaster: 'Взрывная машинка', bandage: 'Бинт' }
 export const USE: Record<ItemId, string> = { crank: 'Нужна клети в Рудном дворе', pin: 'Держит барабан клети', mask: 'Для нырка в Сифоне', tank: 'Для нырка в Сифоне', charge: 'Столб в Котле держит всю гору', blaster: 'Столб в Котле держит всю гору', bandage: '' }
 /** walk: без врагов, только для тестов и съёмки, в меню его нет */
-export type Diff = 'walk' | 'easy' | 'norm' | 'hard'
+export type Diff = 'walk' | 'norm' | 'hard'
+/** n: людоедов, моделей в scene.ts три, больше не ставить */
 export const DIFF: Record<Diff, { name: string; text: string; n: number; speed: number; ear: number; lives: number }> = {
-  norm: { name: 'Внизу', text: 'Двое. Поймают трижды, и конец', n: 2, speed: 1, ear: 1, lives: 3 }, easy: { name: 'Сытый день', text: 'Один, и он туговат на ухо', n: 1, speed: 0.88, ear: 0.8, lives: 4 },
-  hard: { name: 'Голодный год', text: 'Трое, быстрые. Вторая поимка последняя', n: 3, speed: 1.1, ear: 1.2, lives: 2 }, walk: { name: 'Пустая пещера', text: 'Никого нет, можно осмотреться', n: 0, speed: 0, ear: 0, lives: 9 },
+  norm: { name: 'Сложно', text: 'Трое. Поймают трижды, и конец', n: 3, speed: 1.05, ear: 1.1, lives: 3 }, hard: { name: 'Прям пиздец', text: 'Те же трое, но быстрее и чутче. Поймают раз, и всё', n: 3, speed: 1.15, ear: 1.3, lives: 1 },
+  walk: { name: '', text: '', n: 0, speed: 0, ear: 0, lives: 9 },
 }
 export type End = 'lift' | 'boom' | 'sifon' | 'dry' | 'eaten'
 export interface Ev { t: string; x?: number; y?: number; z?: number; s?: string; n?: number }

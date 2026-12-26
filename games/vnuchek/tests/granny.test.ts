@@ -25,6 +25,7 @@ it('обход: закрыл глаза - поверила и ушла дрем�
 it('мишка в кровати: настоящая концовка', () => {
   const g = new Game(4, 'norm'), b = new Bot(g); g.g.st = 'gone'; b.goto(2, SAFE.x - 0.7, SAFE.z); expect(g.tryCode('0000')).toBe(false); expect(g.tryCode(g.code)).toBe(true); expect(b.get('bear')).toBe(true); expect(b.hide('own')).toBe(true); g.g.st = 'sit'; g.g.t = 1; g.round.left = 1; b.inp.hold = true; run(b, 120, () => !!g.end); expect(g.end).toBe('bear'); expect(DRAWINGS.length).toBe(4)
 })
+it('две сложности: на второй три ночи и капканы сразу', () => { expect([new Game(3).night, new Game(3).traps.length]).toEqual([1, 0]); const g = new Game(3, 'hard'); expect([g.night, g.traps.length]).toEqual([3, 5]); expect(new Game(3, 'hard', { ...g.save(), night: 4 }).night).toBe(4) })
 it('снотворное в чае', () => { const { g, b } = mk(4); g.g.st = 'gone'; expect(b.get('pills')).toBe(true); b.goto(1, TEA.sx, TEA.sz); expect(b.aim('tea', 0, TEA)?.ok).toBe(true); g.act(); b.goto(2, 22, 16); g.g.st = 'sit'; g.g.t = 1; expect(run(b, 60, () => g.g.st === 'sleep')).toBe(true); expect(g.g.deep).toBe(true) })
 it('идёт по следам на снегу', () => {
   const { g, b } = mk(4); g.doors[0].locked = false; g.g.st = 'gone'; b.goto(1, 17.5, 21); b.goto(1, 9, 29); b.goto(1, 30.5, 26); expect(g.tracks.length).toBeGreaterThan(20); const t = g.tracks[4]; put(g, 1, t.x + 1, t.z, -Math.PI / 2); g.g.t = 0.1; run(b, 1.5); (g as any).go(1, t.x, t.z); g.g.st = 'patrol'; expect(run(b, 12, () => ['track', 'chase'].includes(g.g.st))).toBe(true)
