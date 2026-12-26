@@ -4,7 +4,7 @@ import { Figure, type Pose, SIT, STAND } from '../../../../shared/horror/figure'
 import { at, Dyn, SPEC, Stage } from '../../../../shared/horror/stage'
 import { DEEP, type DoorId, DOORS, floorY, GLASS, hides, type Line, lines, makeWorld, notesAt, props, R, type Room, rooms, suits } from '../sim/map'
 import type { Game, Person, Who } from '../sim/game'
-Object.assign(SPEC, { porcelain: [0x707478, 60], glassware: [0x9aa4a8, 90], leather: [0x3c3c3c, 40], satin: [0x5a4848, 30], balloon: [0x8a8a8a, 70], oak: [0x2a2018, 24], parquet: [0x30261a, 30], checker: [0x303030, 40], whitetile: [0x50565a, 50], rubber: [0x202020, 16], vanpaint: [0x3a3a3a, 40], greenleather: [0x24302a, 24] })
+Object.assign(SPEC, { porcelain: [0x707478, 60], leather: [0x3c3c3c, 40], oak: [0x2a2018, 24], parquet: [0x30261a, 30], checker: [0x303030, 40], whitetile: [0x50565a, 50], greenleather: [0x24302a, 24] })
 type Mov = { g: THREE.Group; d: Dyn }
 const Q = Math.PI / 2, CRAWL: Pose = { drop: 0.45, lean: 1.5, head: -1.35, look: 0, tilt: 0, armL: -1.35, armR: -1.35, foreL: -0.75, foreR: -0.75, spread: 0.75, thigh: 0.05, shin: 1.45, swing: 0.55, sway: 0.9 }, WALL: Pose = { ...STAND, head: 0.35, armL: -2.3, armR: -2.3, foreL: -1.1, foreR: -1.1, spread: -0.1 }, HANDS: Pose = { ...STAND, armL: -0.3, armR: -0.3, foreL: -1.2, foreR: -1.2, spread: -0.32 }, HUNT: Pose = { ...STAND, lean: 0.18, head: -0.1, armL: -0.9, armR: -0.9, foreL: -0.7, foreR: -0.7, spread: 0.25, swing: 0.8, sway: 0.5 }, SLEEP: Pose = { ...SIT, lean: 0.75, head: 0.5, tilt: 0.3, armL: -1.5, armR: -1.3, foreL: -1.1, foreR: -1.2, spread: 0.3 }
 /** пол и потолок комнаты */
@@ -83,7 +83,7 @@ export class View {
   }
   frame(g: Game, dt: number, face: number) {
     const s = this.s, k = Math.min(1, dt * 3); this.t += dt; this.gaze -= dt; const sync = this.gaze <= 0; this.off += ((g.off ? 1 : 0) - this.off) * Math.min(1, dt * 6); const fl = floorY(g.p.x, g.p.z), deep = fl < -0.6 || g.room === 'garden' || g.room === 'pantry' || g.room === 'service'
-    this.lit += ((g.dark > 0.9 ? 0.34 : g.dark > 0 ? 0.42 : 1) - this.lit) * Math.min(1, dt * 1.6); s.bright = this.bright * this.lit * (g.off || g.bare ? 0.92 : 1.12); const tor = (g.off || g.bare) && (deep || g.dark > 0.9) && g.hid < 0 ? 26 / this.lit : g.head > 0.5 && fl < -0.6 ? 6 : 0; s.torch.position.z = face > 0 ? 0.2 : -0.28; s.camera(g.p, dt, fl, face > 0 ? 4 / this.lit : tor, g.lostN > 0 ? 0.015 : 0)
+    this.lit += ((g.dark > 0.9 ? 0.34 : g.dark > 0 ? 0.42 : 1) - this.lit) * Math.min(1, dt * 1.6); s.bright = this.bright * this.lit * (g.off || g.bare ? 0.92 : 1.12); const tor = (g.off || g.bare) && (deep || g.dark > 0.9) && g.hid < 0 ? 17 / this.lit : g.head > 0.5 && fl < -0.6 ? 6 : 0; s.torch.position.z = face > 0 ? 0.2 : -0.28; s.camera(g.p, dt, fl, face > 0 ? 4 / this.lit : tor, g.lostN > 0 ? 0.015 : 0)
     this.nook(g, fl, dt); for (const p of g.people) this.person(p, g, dt); if (sync) this.gaze = 1.3
     for (const d of this.doors) { d.open += (d.to - d.open) * Math.min(1, dt * 5); d.m.g.rotation.y = d.base + d.open * d.k }
     for (const i of g.items) { const m = this.items.get(i.id)!; m.g.visible = i.st === 'lie'; if (m.g.visible && m.d.first) { at(m.g, i.x, i.y, i.z).rotation.y = i.x * 3; m.d.at(i.x, i.y + 0.25, i.z) } else if (m.g.visible && Math.abs(m.g.position.x - i.x) + Math.abs(m.g.position.z - i.z) > 0.01) m.d.first = true }
@@ -104,6 +104,6 @@ export class View {
     const h = this.helm.g; h.visible = g.head < 0.7; if (h.visible) { at(h, -0.66, -0.56 - 0.5 * g.head, 0.02).rotation.set(-0.35, 2.7, 0.5); h.scale.setScalar(0.85) } for (const m of [...this.paws, this.helm]) m.d.at(g.p.x, floorY(g.p.x, g.p.z) + 1.3, g.p.z, dt)
   }
 }
-const COVER: Record<string, string> = { kwar: 'oak', gwar: 'oak', kbed: 'patch', bath: 'curtain', curt: 'curtain', coat: 'coats', ktab: 'towel', wash: 'cloth', boil: 'cardboard' }
+const COVER: Record<string, string> = { kwar: 'oak', gwar: 'oak', kbed: 'patch', bath: 'curtain', curt: 'curtain', coat: 'coats', ktab: 'cloth', wash: 'cloth', boil: 'cardboard' }
 /** рисунки Codex: у каждой поверхности свой */
-export const TEX = 'damask nursery greenwall roses parquet checker whitetile plaster ceiling concrete carpet facade grass hedge gravel oak pine paintwood iron brass porcelain glassware rubber cardboard tablecloth cream wax foodmix ribbon starpaper satin balloon velour greenleather cloth patch curtain towel furwhite furbrown feather polka lining suit poppies shawl shirt mustard hairdark hairfair hairgrey skin leather bark vanpaint coats soot photosa photosb kiddraw rug persian books stoveface fridge washer boiler radiola yearbox nightview painting harehead bearhead clownhead henhead facemother facefather facegran faceguesta faceguestb faceboy facetrue madmother madfather madgran'.split(' ')
+export const TEX = 'damask nursery greenwall roses parquet checker whitetile plaster ceiling concrete carpet facade grass hedge gravel oak pine paintwood iron brass porcelain cardboard tablecloth cream ribbon velour greenleather cloth patch curtain furwhite furbrown polka lining suit poppies shawl hairdark hairfair skin leather bark coats photosa photosb kiddraw books radiola painting harehead bearhead clownhead facemother facefather facegran faceguesta faceguestb faceboy facetrue madmother madfather madgran'.split(' ')
