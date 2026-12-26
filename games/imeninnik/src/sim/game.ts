@@ -9,7 +9,7 @@ export type Who = 'mother' | 'father' | 'gran' | 'boy' | 'aunt' | 'uncle'
 export interface D { lives: number; win: number[]; /** секунд на просьбу */ ask: number; /** сколько он ищет */ seek: number; /** за сколько без головы вас разглядят */ spot: number; range: number; speed: number; /** во сколько раз быстрее гаснет любовь */ drain: number; /** как часто он идёт туда, где вы */ nose: number; dream: number }
 export const DIFF: Record<Diff, D> = {
   norm: { lives: 2, win: [180, 180, 160, 150], ask: 4.4, seek: 105, spot: 1.1, range: 8.5, speed: 1, drain: 1, nose: 0.5, dream: 10 },
-  hard: { lives: 1, win: [130, 130, 115, 110], ask: 3.2, seek: 112, spot: 0.75, range: 10.5, speed: 1.1, drain: 1.35, nose: 0.55, dream: 8 },
+  hard: { lives: 1, win: [130, 130, 115, 110], ask: 3.2, seek: 104, spot: 0.75, range: 10.5, speed: 1.1, drain: 1.35, nose: 0.55, dream: 8 },
 }
 export interface Item { id: ItemId; x: number; y: number; z: number; st: 'lie' | 'have' | 'used' }
 export class Person extends Mover {
@@ -190,7 +190,7 @@ export class Game implements GameLike {
     if (h.id === 'suit' && !this.bearHelped && !this.cut.has('bear') && (this.hunt || this.who('boy').st === 'crawl')) { this.bearHelped = true; this.say('bear2', suits[1]); this.known = { x: 24, z: 12 }; this.lost = Math.max(this.lost, 2); this.noisy = { x: 6.5, z: 9.6 }; this.emit('sfx', 'thud', { x: 24, z: 9 }, 1); for (const n of this.people) if (n.st === 'chase') { n.st = 'search'; n.to = null } }
   }
   private holding(dt: number, use: boolean) {
-    const h = use ? this.target() : null, key = h && h.t.ok && h.t.hold ? h.k + h.i : ''; if (!key || key !== this.held) { this.held = key; this.hold = 0; if (!key) return } const slow = this.lostN > 0 ? 1.35 : 1, T = ({ item: 0.9, suit: 3.6, car: 6, cake: 2.4, father: 6 } as Record<string, number>)[h!.k] * slow, was = this.hold; this.hold += dt / T; const tick = (n: number) => Math.floor(this.hold * n) !== Math.floor(was * n)
+    const h = use ? this.target() : null, key = h && h.t.ok && h.t.hold ? h.k + h.i : ''; if (!key || key !== this.held) { this.held = key; this.hold = 0; if (!key) return } const slow = this.lostN > 0 ? 1.35 : 1, T = ({ item: 0.9, suit: 3.6, car: this.diff === 'norm' ? 6 : 10, cake: 2.4, father: 6 } as Record<string, number>)[h!.k] * slow, was = this.hold; this.hold += dt / T; const tick = (n: number) => Math.floor(this.hold * n) !== Math.floor(was * n)
     if (h!.k === 'suit' && tick(5)) { this.emit('sfx', 'cut', undefined, 0.8); this.noise(3.5) } if (h!.k === 'car' && tick(3)) { this.emit('sfx', 'engine', CAR, 0.9); this.noise(14); if (!this.hunt) this.startHunt() } if (h!.k === 'father' && tick(5)) { this.emit('sfx', 'rustle1', undefined, 0.7); this.noise(3) } if (h!.k === 'cake' && was === 0) this.emit('sfx', 'inhale', undefined, 0.8)
     if (this.hold < 1) return; this.hold = 0; this.held = ''
     if (h!.k === 'item') this.take(h!.i); else if (h!.k === 'car') this.finish('car'); else if (h!.k === 'suit') { const s = suits[h!.i]; this.cut.add(s.id); this.emit('sfx', 'gaspout', s, 0.9); this.emit('cut', s.id); this.msg(this.freed ? 'Все четыре шва разошлись. «Когда погасят свет», сказал кто-то за спиной' : `Шов разошёлся. Осталось ${suits.length - this.cut.size}`); if (this.freed) this.say('free', suits[1]) }
