@@ -19,12 +19,19 @@ npm start             сервер на готовой сборке
 | `/vnuchek/` | `games/vnuchek/` | хоррор про бабу Зину |
 | `/nutro/` | `games/nutro/` | хоррор про пещеру с людоедами |
 | `/the-fifth/` | `games/the-fifth/` | «Пятый», сетевой хоррор на 2-5 человек, свой сервер на Colyseus |
+| `/sledom/` | `games/sledom/` | «Следом», зимняя метеостанция |
+| `/imeninnik/` | `games/imeninnik/` | «Именинник», заяц на празднике |
+| `/poludnitsa/` | `games/poludnitsa/` | «Полудница», хоррор на солнце |
+| `/sorokovoy/` | `games/sorokovoy/` | «Сороковой день», отражения |
+| `/podlednoe/` | `games/podlednoe/` | «Подлёдное», льдина ночью |
 | `/two-souls/` | `games/two-souls/` | «Две души», RPG на двоих, свой сервер |
 | `/fourth/` | `games/fourth/` | «Четвёртый снимок», свой сервер |
 | `/duo/?game=<имя>` | `games/duo/` | девять игр на двоих, один сервер на все |
 | `/horror/<имя>/` | `games/horror/` | тринадцать «Ночных смен», без сборки |
 
 «Пятый» умеет жить и отдельно, со своими зависимостями: `cd games/the-fifth && npm ci && npm run dev`, подробности в его README. На сайте его сервер работает внутри общего (`mount` в `apps/server/src/serve.ts`), пакеты Colyseus стоят в общем `package.json`: обновлять в обоих местах сразу.
+
+Пять последних хорроров стоят на общей основе `shared/horror/`, её описание и порядок новой игры там же в README.
 
 `games/house-horror/` - сценарий «Тёплой стены», кода пока нет. `sources/` - исходники графики, черновики и история git старых репозиториев (`history.bundle`). Папка лежит только на компьютере, в git её нет: 1,5 ГБ.
 
@@ -63,7 +70,7 @@ cd games/nutro && tools/blender.sh tools/things.py
 
 | Таблица | Что в ней |
 |---|---|
-| `players` | строка на игрока, у каждой из 28 игр своё поле: `nice_try`, `vnuchek`, `nutro`, `glazok`, `alibi`... |
+| `players` | строка на игрока, у каждой из 33 игр своё поле: `nice_try`, `vnuchek`, `nutro`, `glazok`, `alibi`... |
 | `duo_rooms`, `fourth_rooms` | комнаты игр на двоих: игра, сцена, всё состояние |
 | `nice_try_scores` | общий рейтинг Nice Try |
 | `worlds`, `heroes`, `two_souls_players` | «Две души» |

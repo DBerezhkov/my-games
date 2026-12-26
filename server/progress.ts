@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { type Db, DUO, field, GAMES } from './db.ts'
 /** Какие записи браузера чьи. Настройки звука и графики остаются на своём устройстве */
-const own: Record<string, string> = { 'nice-try': 'minuta-do-vyhoda(-100|-nick|-(100|runs|old|days|day)-(?!save$).+)?', vnuchek: 'vnuchek-(save|ends)', nutro: 'nutro-(save|ends)', 'two-souls': 'twosouls_(token|name|(intro|hints)_.+)', fourth: 'fourth-photo-seat' }
+const own: Record<string, string> = { 'nice-try': 'minuta-do-vyhoda(-100|-nick|-(100|runs|old|days|day)-(?!save$).+)?', vnuchek: 'vnuchek-(save|ends)', nutro: 'nutro-(save|ends)', ...Object.fromEntries(['sledom', 'imeninnik', 'poludnitsa', 'sorokovoy', 'podlednoe'].map(g => [g, `${g}-(save|ends)`])), 'two-souls': 'twosouls_(token|name|(intro|hints)_.+)', fourth: 'fourth-photo-seat' }
 const SEAT = 'duo-seat', keysOf = (id: string) => own[id] ?? (DUO.includes(id) ? SEAT : id), KEYS = GAMES.filter(g => !DUO.includes(g.id)).map(g => ({ id: g.id, re: new RegExp(`^(${keysOf(g.id)})$`) }))
 type Cell = { v: string | null; t: number }
 const ID = /^[\w-]{32}$/, MAX = 300_000, js = readFileSync(new URL('./progress-client.js', import.meta.url), 'utf8')
