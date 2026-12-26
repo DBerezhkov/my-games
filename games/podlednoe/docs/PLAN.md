@@ -57,4 +57,8 @@
 ## Сборка вещей
 
 - `python3 tools/draw.py games/podlednoe/tools/draw.json` из корня, потом `python3 tools/tex.py podlednoe` и `python3 games/podlednoe/tools/cut.py`: рисунки Codex.
+- Рисунков в списке 49. На 26.12 готовы 24, остальные 25 временно рисует `tools/stand.py` (запускать после `cut.py`): он пропускает всё, что уже есть в `sources/tex/podlednoe`.
+- `rope`, `blanket` и `paper` взяты у соседних игр: `nutro/rope`, `nutro/cloth`, `vnuchek/cloth`.
+- Обложка временная, это кадр из `tools/look.ts`. Когда придёт рисунок `cover`, вырезать из середины 960 на 540.
+- Когда придёт `maw`, сверить с ним глаза и рот в `tools/beast.py` и `EYES` в `src/view/beast.ts`.
 - `tools/blender.sh tools/things.py`: вещи и зверь. `tools/sounds.py`, `tools/voice.py`: звук и голоса.

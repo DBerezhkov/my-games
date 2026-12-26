@@ -43,7 +43,7 @@ def beast():
             m.add([tuple(p - Vector(off)) for p in W], FF, UU, 'belly', sharp=80)
     m = M('b_head', False); part(m, up, (0, 0, 0)); under(m, False, (0, 0, 0))
     # пасть изнутри: мешок
-    m.sheet(lambda u, v: Vector(((u - .5) * 2 * RX * .78 * math.sin(max(.02, v) * P) ** .5, .30 - .62 * math.sin(v * P) + .0, .05 + v * 1.05)), 22, 14, 'gum', (3, 2), both=True)
+    m.sheet(lambda u, v: Vector(((u - .5) * 2 * RX * .78 * math.sin(max(.02, v) * P) ** .5, .30 - .62 * math.sin(v * P) + .0, .05 + v * 1.05)), 22, 14, 'flesh', (3, 2), both=True, tint=0x903840)
     r = m.r
     def tooth(m, u, off, s, L): # кривая игла из губы
         p = pt(u, lip(u) + s * .014) - Vector(off); d = Vector((r.uniform(-.05, .05), .16 * L, s * .16 * L)); m.tube([tuple(p - Vector((0, .07, -s * .015))), tuple(p + d * .45 + Vector((0, .02, 0))), tuple(p + d)], lambda t: .021 * (1 - t) ** .8 + .0015, 'belly', 6, 0xe8dcb0, cap=False)
