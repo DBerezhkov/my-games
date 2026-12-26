@@ -1,16 +1,16 @@
-/** Лёд, снег и вода: сетка кусками 8x8 м, перестраиваем только то, что изменилось. Клетки ровные только в правилах, на вид края рваные */
+/** Лёд, снег и вода: сетка кусками 12x12 м, перестраиваем только то, что изменилось. Клетки ровные только в правилах, на вид края рваные */
 import * as THREE from 'three'
 import type { Stage } from '../../../../shared/horror/stage'
 import { hyp, Rng } from '../../../../shared/horror/world'
 import { cell, CRACKED, type Floe, N, noise, THIN, WATER } from '../sim/map'
-const B = 8, K = N / B
+const B = 12, K = N / B
 class Bag { pos: number[] = []; nor: number[] = []; uv: number[] = []; glow: number[] = []; idx: number[] = []
   v(x: number, y: number, z: number, n: number[], u: number, w: number, g: number[]) { this.pos.push(x, y, z); this.nor.push(n[0], n[1], n[2]); this.uv.push(u, w); this.glow.push(g[0], g[1], g[2]); return this.pos.length / 3 - 1 }
   q(a: number, b: number, c: number, d: number) { this.idx.push(a, b, c, a, c, d) } }
 /** сторона рисунка в метрах */
 const REP: Record<string, number> = { snow: 3.2, ice: 2.6, thin: 2.8, water: 3.4, 'fissure!': 2.4, iceside: 1.4 }
 export class Ice {
-  root = new THREE.Group(); private chunks: THREE.Mesh[][] = []; private mats = new Map<string, THREE.Material>(); private bump: (x: number, z: number) => number; private wx: (x: number, z: number) => number; private wz: (x: number, z: number) => number; private bub: (x: number, z: number) => number; private cracks = new Map<number, number[][]>(); private lamp = [0, 0, 0]
+  root = new THREE.Group(); private chunks: THREE.Mesh[][] = []; private mats = new Map<string, THREE.Material>(); private bump: (x: number, z: number) => number; private wx: (x: number, z: number) => number; private wz: (x: number, z: number) => number; private bub: (x: number, z: number) => number; private cracks = new Map<number, number[][]>(); private lamp = [0, 0, 0]; private memo = new Float32Array((N * 2 + 3) ** 2 * 3).fill(-1)
   /** полупрозрачные верхние слои: их прячет проверка кадров */ glass: THREE.Mesh[] = []
   constructor(private s: Stage, private m: Floe) {
     this.bump = noise(m.seed + 3, 2.3); this.wx = noise(m.seed + 11, 1.3); this.wz = noise(m.seed + 12, 1.3); this.bub = noise(m.seed + 13, 4); const r = new Rng(m.seed + 77)
@@ -25,7 +25,7 @@ export class Ice {
   private top(x: number, z: number) { const c = (u: number, v: number) => this.snowy(Math.floor(u), Math.floor(v)); const e = 0.01, full = c(x - e, z - e) && c(x + e, z - e) && c(x - e, z + e) && c(x + e, z + e); if (!full) return 0.012; return 0.045 + 0.2 * this.bump(x, z) ** 1.6 }
   /** высота пола под ногами */
   floor(x: number, z: number) { const i = Math.floor(x * 2), j = Math.floor(z * 2), u = x * 2 - i, w = z * 2 - j, t = (a: number, b: number) => this.top(a / 2, b / 2); if (!this.m.snow[cell(x, z)] || this.m.home[cell(x, z)]) return 0; return (t(i, j) * (1 - u) + t(i + 1, j) * u) * (1 - w) + (t(i, j + 1) * (1 - u) + t(i + 1, j + 1) * u) * w }
-  private light(x: number, z: number, n: number[]) { this.s.probe(x, 0.25, z, this.lamp); const d = Math.max(0, n[0] * 0.5 + n[1] * 0.62 + n[2] * 0.6), g = 0.55 + d * 0.62; return [this.lamp[0] * g, this.lamp[1] * g, this.lamp[2] * g] }
+  private light(x: number, z: number, n: number[]) { const M = N * 2 + 3, o = (Math.max(0, Math.min(M - 1, Math.round(z * 2) + 1)) * M + Math.max(0, Math.min(M - 1, Math.round(x * 2) + 1))) * 3, c = this.memo; if (c[o] < 0) { this.s.probe(x, 0.25, z, this.lamp); c[o] = this.lamp[0]; c[o + 1] = this.lamp[1]; c[o + 2] = this.lamp[2] } const d = Math.max(0, n[0] * 0.5 + n[1] * 0.62 + n[2] * 0.6), g = 0.55 + d * 0.62; return [c[o] * g, c[o + 1] * g, c[o + 2] * g] }
   mat(n: string): THREE.Material {
     let q = this.mats.get(n); if (q) return q; if (n !== 'ice' && n !== 'thin' && n !== 'water') { q = this.s.stuff(n, true); this.mats.set(n, q); return q }
     // верхний слой: вблизи прозрачный, вдаль зеркалит небо
