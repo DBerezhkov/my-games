@@ -8,7 +8,7 @@ it('идёшь: отставание прежнее, бежишь: растёт 
 })
 it('оно повторяет путь, выходит от койки и хлопает теми же дверями', () => {
   const b = new Bot(game(3), true, false), g = b.g; out(b); const pts: [number, number][] = []; for (const [x, z] of [[39, 58.5], [34, 64.25], [39.25, 69], [45.5, 74], [50, 82], [60, 84], [79, 80], [87, 74.5], [79, 66], [70, 60]] as [number, number][]) { pts.push([g.p.x, g.p.z]); b.goto(x, z) } b.dash = false; b.log = []
-  while (!g.tail.on && b.t < 60 * 200) b.goto(...(b.t % 2 ? [87, 74.5] : [70, 60]) as [number, number]); expect(Math.hypot(g.tail.x - 42.75, g.tail.z - 49.75)).toBeLessThan(3)
+  for (let k = 0; !g.tail.on && k < 40; k++) b.goto(...(k % 2 ? [87, 74.5] : [70, 60]) as [number, number], 0.35, 200, () => g.tail.on); expect(Math.hypot(g.tail.x - 42.75, g.tail.z - 49.75)).toBeLessThan(3)
   const near = pts.map(() => 99); b.smart = false; for (let i = 0; i < 60 * 60 && !g.caught; i++) { b.tick(); pts.forEach((q, k) => { near[k] = Math.min(near[k], Math.hypot(g.tail.x - q[0], g.tail.z - q[1])) }) } expect(near.filter(d => d < 0.8).length).toBeGreaterThan(5); expect(b.log.filter(l => l === 'sfx slam').length).toBeGreaterThan(0)
 })
 it('свежий след под ногой срезает петлю, пройденный - нет', () => {
