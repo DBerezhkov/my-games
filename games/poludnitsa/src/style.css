@@ -1,0 +1,12 @@
+:root{--paper:#f3ead2;--ink:#2a1e10;--red:#a8480f;--dim:#c9bb98;--night:#1c140a;--title:linear-gradient(178deg,#fffdf0 25%,#f0c45c 70%,#a8480f)}
+.shade{background:linear-gradient(90deg,rgba(38,26,10,.88),rgba(38,26,10,.52) 45%,transparent 75%)}.veil{background:rgba(30,20,8,.88)}
+#dark{background:radial-gradient(ellipse at center,transparent 62%,rgba(70,40,8,.34) 100%)}
+#card{background:#1c140a}
+#use,#msg,#warn,#state,#held,#bars{text-shadow:0 0 3px #1c1206,0 1px 5px #1c1206,0 0 12px rgba(28,18,6,.8)}
+#state,#held small{color:#f0e4c4}#state b{color:#ffd487}
+#warn{white-space:pre-line;color:#fff0c4;line-height:1.5}
+#dot{box-shadow:0 0 3px #1c1206}
+.set select{background:#33240f;border-color:#7a5f34}.keys dd{color:#dccfae}
+#pad button{background:rgba(48,32,10,.62);border-color:rgba(255,240,200,.5)}#pad .ring{border-color:rgba(60,40,12,.6)}#pad .ring i{background:rgba(60,40,12,.5)}
+#pad .s5,#pad .s6,#pad .s7{bottom:auto;top:max(150px,34%);right:auto;min-width:72px;height:72px;border-radius:36px;font-size:22px;font-weight:600}
+#pad .s5{left:calc(50% - 126px)}#pad .s6{left:calc(50% - 36px)}#pad .s7{left:calc(50% + 54px)}

@@ -1,0 +1,9 @@
+import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { expect, it } from 'vitest'
+import { readThings } from '../../../shared/things'
+import { PROPS } from '../src/sim/map'
+import { TEX } from '../src/view/scene'
+const L = readThings(new Uint8Array(readFileSync('public/things.bin')).buffer), src = readFileSync('src/view/scene.ts', 'utf8') + readFileSync('src/view/her.ts', 'utf8')
+it('вещи: всё, что на карте, вылеплено, сетки целые, рисунки есть', () => { for (const p of PROPS) expect(L.has(p.n), p.n).toBe(true); const mats = new Set<string>(); for (const [n, ps] of L) for (const p of ps) { mats.add(p.m.replace('!', '')); expect(p.pos.every(Number.isFinite), n).toBe(true); expect(Math.max(...p.idx)).toBeLessThan(p.pos.length / 3); expect(p.uv.every(Number.isFinite), n).toBe(true) } mats.delete('glow'); for (const m of mats) expect(TEX, m).toContain(m); const f = new Set(readdirSync('public/tex')); for (const t of TEX) expect(f.has(t + '.webp'), t).toBe(true) })
+it('у каждой вещи есть место в игре', () => { const code = new Set([...src.matchAll(/'([a-z_A-Z0-9]+)'/g)].map(m => m[1])); for (const n of L.keys()) expect(PROPS.some(p => p.n === n) || code.has(n) || n.startsWith('pol_') || /^boards\d$/.test(n), n).toBe(true) })
+it('размеры: она выше двери, серп её больше нашего, всё весит в меру', () => { const box = (n: string) => { let a = 1e9, b = -1e9; for (const p of L.get(n)!) for (let i = 1; i < p.pos.length; i += 3) { a = Math.min(a, p.pos[i]); b = Math.max(b, p.pos[i]) } return b - a }; expect(box('pol_hips')).toBeGreaterThan(1.1); expect(box('pol_hand')).toBeGreaterThan(0.25); expect(box('pol_serp')).toBeGreaterThan(box('serp') * 1.3); const dir = (d: string): number => readdirSync(d, { withFileTypes: true }).reduce((s, e) => s + (e.isDirectory() ? dir(d + '/' + e.name) : statSync(d + '/' + e.name).size), 0); expect(dir('public')).toBeLessThan(30e6) })
