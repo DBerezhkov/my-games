@@ -1,2 +1,3 @@
-{"whole": ["hem", "face", "chest", "buffet", "komod", "door", "trim", "icon", "photo", "photo2", "sketch", "rushnik", "mirror", "canister", "sky"],
- "cut": ["rye", "ear", "leaves", "leavesp", "weeds", "far", "clock"], "skip": ["cover"]}
+{"whole": ["hem", "face", "chest", "buffet", "komod", "door", "trim", "icon", "photo", "photo2", "sketch", "rushnik", "mirror", "canister", "sky", "clock", "quilt"],
+ "cut": ["rye", "leaves", "leavesp", "weeds", "far"], "skip": ["cover"],
+ "tune": {"wood": [0.6, 0.75], "brass": [0.7, 0.8], "quilt": [0.55, 0.8], "enamel": [1, 1], "paper": [1, 0.95]}}
