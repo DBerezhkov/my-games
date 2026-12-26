@@ -35,14 +35,14 @@ def mirrors():
     # складное зеркало на ножке
     m = M('frame_port'); m.at(0, .7, 0); frame(m, .48, .9, 'steel', .03, .022); m.at(); [m.tube([(s * .2, .3, -.01), (s * .24, .02, .1)], .012, 'steel', 8) for s in (-1, 1)]; m.tube([(0, .95, -.02), (0, .02, -.26)], .012, 'steel', 8); m.tube([(-.24, .02, .1), (.24, .02, .1)], .01, 'steel', 8); B(m, -.255, .255, .24, 1.16, -.03, -.016, 'leather')
     m = M('hand', False); pts = lambda k: [(math.cos(i / 26 * 2 * P) * .075 * k, math.sin(i / 26 * 2 * P) * .098 * k, 0) for i in range(26)]; m.tube(pts(1.06), .0095, 'brass', 8, loop=True); m.tube(pts(1.13), .004, 'gilt', 6, loop=True); m.tube([(0, -.108, 0), (0, -.13, 0), (0, -.17, .002), (0, -.21, .004), (0, -.235, .004)], lambda t: [.011, .008, .011, .013, .006][round(t * 4)], 'brass', 10); m.sheet(lambda u, v: Vector((math.cos(-u * 2 * P) * .078 * v, math.sin(-u * 2 * P) * .1 * v, -.006)), 26, 2, 'brass', (.3, .3), both=True)
-    m = M('shroud'); n = 44 # простыня, под которой стоит он: плечи, голова, край до пола
+    m = M('shroud'); n = 84 # простыня, под которой стоит он: плечи, голова, край до пола
     def f(u, v):
-        a = (u - .5) * 2 * P; y = 2.16 * (1 - v) + .02; hd = max(0, 1 - ((2.18 - y) / .2) ** 2) if y > 1.98 else 1; r = .105 * hd ** .5 if y > 2.04 else .105 + (.24 * min(1, (2.04 - y) / .22) ** .7); r += .05 * min(1, max(0, (1.7 - y) / 1.7)); k = min(1, max(0, (1.75 - y) / .5)); w = 1 + .055 * math.sin(a * 9 + y * 2) * k + .035 * math.sin(a * 15 + 1 + y) * k; return Vector((math.sin(a) * r * 1.18 * w, y, math.cos(a) * r * .72 * w + (.05 if y > 1.9 else .02) * k * 0 + .06 * max(0, (y - 1.7) / .5)))
+        a = (.5 - u) * 2 * P; y = 2.17 * (1 - v) ** .96 + .015; k = min(1, max(0, (1.86 - y) / .7)); r = .108 * max(0, 1 - (max(0, y - 2.06) / .125) ** 2) ** .5 if y > 2.06 else .108 + .185 * (lambda q: q * q * (3 - 2 * q))(min(1, (2.06 - y) / .3)) + .055 * k; w = 1 + .1 * math.sin(a * 8 + y * 1.3 + 1.4 * math.sin(y * 2)) * k + .05 * math.sin(a * 15 + 1 - y) * k + .04 * nz((math.sin(a), y * 1.4, math.cos(a)), 1.4, 2) * (.4 + k); return Vector((math.sin(a) * r * 1.16 * w, y, math.cos(a) * r * .74 * w + .05 * max(0, min(1, (y - 1.6) / .4))))
     m.sheet(f, n, 34, 'linen', (2.2, 2.3), both=False)
 # ---------- окна, двери, батареи
 def window(name, w):
     m = M(name, False); h = 1.55 # начало в нижней середине проёма, комната в +z
-    m.pic(w, h, (0, h / 2, -.09), 'night'); T = 0xf4efe2
+    T = 0xf4efe2
     for x in (-w / 2, 0, w / 2): B(m, x - .035, x + .035, 0, h, -.05, .0, 'paint', bev=.008, tint=T)
     for y in (.0, h * .7, h): B(m, -w / 2, w / 2, y - .035, y + .035, -.05, .0, 'paint', bev=.008, tint=T)
     B(m, -w / 2 - .12, w / 2 + .12, -.07, -.03, -.05, .2, 'paint', bev=.012, tint=T); [B(m, s * (w / 2 + .05) - .05, s * (w / 2 + .05) + .05, -.03, h + .1, -.01, .03, 'paint', bev=.01, tint=T) for s in (-1, 1)]; B(m, -w / 2 - .1, w / 2 + .1, h, h + .1, -.01, .035, 'paint', bev=.01, tint=T); m.box(.02, .1, .02, (.05, .45, .01), 'brass', .004, tint=BR)
@@ -51,8 +51,6 @@ def curtains(name, w, h, mat='curtain'): # начало у карниза, ни�
     for s in (-1, 1):
         def f(u, v, s=s): x = s * (w / 2 + .26 - u * (.44 + .1 * v)); return Vector((x, -.03 - v * h, .12 + .035 * math.sin(u * 30 + s) * (.6 + .4 * v) + .012 * math.sin(u * 13 + v * 3)))
         m.sheet(f, 40, 12, mat, (1.2, 2.4)); [m.ring(.024, .004, (s * (w / 2 + .24 - i * .07), -.005, .12), 'brass', (0, 0, Q), 12, 5, BR) for i in range(6)]
-    def t(u, v): x = (u - .5) * (w + .1); return Vector((x, -.03 - v * (h * .8), .075 + .014 * math.sin(u * 60)))
-    m.sheet(t, 60, 6, 'tulle!', (2, 2.4))
 def doors():
     def leaf(name, w, h, tex, mat, handle=True, tint=0xffffff):
         m = M(name, False); B(m, 0, w, .01, h, -.022, .022, mat, tint=tint, bev=.004)
@@ -64,9 +62,9 @@ def doors():
     m = M('casing', False); T = 0xf0ead8 # наличник проёма 1.05 x 2.2, начало в середине порога
     for s in (-1, 1):
         for z in (-1, 1): B(m, s * .58 - .055, s * .58 + .055, 0, 2.25, z * .115 - .015, z * .115 + .015, 'paint', bev=.01, tint=T); B(m, s * .58 - .03, s * .58 + .03, .02, 2.24, z * .13 - .006, z * .13 + .006, 'paint', bev=.005, tint=T)
-        B(m, s * .531 - .006, s * .531 + .006, 0, 2.2, -.1, .1, 'paint', tint=T)
+        B(m, s * .518 - .006, s * .518 + .006, 0, 2.195, -.105, .105, 'paint', tint=T)
     for z in (-1, 1): B(m, -.66, .66, 2.2, 2.32, z * .115 - .02, z * .115 + .02, 'paint', bev=.012, tint=T); B(m, -.69, .69, 2.32, 2.35, z * .12 - .03, z * .12 + .03, 'paint', bev=.01, tint=T)
-    B(m, -.53, .53, 2.19, 2.2, -.1, .1, 'paint', tint=T); B(m, -.52, .52, 0, .022, -.1, .1, 'oak', bev=.008)
+    B(m, -.53, .53, 2.182, 2.194, -.105, .105, 'paint', tint=T); B(m, -.52, .52, 0, .022, -.1, .1, 'oak', bev=.008)
     m = M('chain', False)
     for i in range(16): t = i / 15; m.ring(.017, .0045, (-.3 + t * .6, -.16 * math.sin(t * P), .02), 'iron', (Q if i % 2 else 0, 0, t * 2 - 1), 10, 5)
     [B(m, s * .3 - .04, s * .3 + .04, -.04, .04, -.02, .012, 'iron', bev=.006) for s in (-1, 1)]; B(m, -.035, .035, -.24, -.17, .0, .03, 'brass', bev=.008, tint=BR); m.ring(.022, .005, (0, -.165, .015), 'steel', (Q, 0, 0), 12, 6)
@@ -81,6 +79,7 @@ def lamps():
     m = M('chandelier', False); m.cyl(.05, .04, (0, -.02, 0), 'brass', tint=BR); m.tube([(0, 0, 0), (0, -.5, 0)], .006, 'brass', 7, BR); shade(m, (0, -.86, 0), .1, .34, .34); m.ring(.34, .006, (0, -.86, 0), 'brass', n=30, tint=BR); [m.tube([(math.sin(i / 50 * 2 * P) * .34, -.86, math.cos(i / 50 * 2 * P) * .34), (math.sin(i / 50 * 2 * P) * .345, -.93, math.cos(i / 50 * 2 * P) * .345)], .004, 'plaid', 4) for i in range(50)]; m.ball((.035, .05, .035), (0, -.72, 0), 'china', tint=0xfff4d8)
     m = M('floorlamp'); m.lathe([(0, 0), (.14, 0), (.13, .02), (.03, .035), (.013, .06), (.013, 1.45), (0, 1.45)], (0, 0, 0), 'brass', 18, tint=BR); shade(m, (0, 1.4, 0), .12, .22, .26)
     m = M('greenlamp'); m.lathe([(0, 0), (.09, 0), (.085, .015), (.03, .03), (.012, .05), (.01, .16), (.018, .2), (.01, .24), (.01, .33), (0, .34)], (0, 0, 0), 'brass', 18, tint=BR); m.sheet(lambda u, v: Vector((-.17 + .34 * u, .34 + .075 * math.sin((v * 1.1) * P), .11 * math.cos(v * 1.1 * P))), 14, 14, 'lamp', (1, 1)); [m.lathe([(0, 0), (.02, 0), (.015, .012), (0, .02)], (0, .41, 0), 'brass', 10, tint=BR)]
+    m = M('tablelamp'); m.lathe([(0, 0), (.06, 0), (.05, .02), (.012, .03), (.012, .2), (0, .2)], (0, 0, 0), 'china', 14); shade(m, (0, .18, 0), .06, .13, .17)
     m = M('bowl', False); m.lathe([(0, -.16), (.06, -.155), (.15, -.12), (.18, -.05), (.175, -.03), (0, -.02)], (0, 0, 0), 'china', 24, tint=0xfff4e0); m.cyl(.19, .03, (0, -.015, 0), 'brass', tint=BR, n=26)
     m = M('kitchenlamp', False); m.tube([(0, 0, 0), (0, -.55, 0)], .005, 'bakelite', 6); m.lathe([(.03, -.55), (.05, -.57), (.2, -.72), (.215, -.76), (.205, -.76), (.19, -.725), (.03, -.6)], (0, 0, 0), 'enamel', 26, tint=0xd86a40); m.ball((.035, .05, .035), (0, -.68, 0), 'china', tint=0xfff4d8)
     m = M('redlamp', False); m.cyl(.03, .05, (0, .02, 0), 'bakelite'); m.tube([(0, 0, -.1), (0, 0, 0)], .012, 'iron', 8); m.ball((.05, .07, .05), (0, -.05, 0), 'crystal', tint=0xff2010); m.cyl(.055, .03, (0, 0, 0), 'steel')
@@ -105,9 +104,9 @@ def furniture():
             w = min(w, .61 - x); m.box(w, h, d, (x + w / 2, y + h / 2, -.04), 'cardboard', .003, tint=0xd8c8a8); u = m.r.choice((0, .3, .5)); m.pic(w, h, (x + w / 2, y + h / 2, -.04 + d / 2 + .002), 'books', uv=(u, .02, u + .5, .98)); x += w + .004
     m = M('booklow'); [B(m, s * .48 - .02, s * .48 + .02, 0, .88, -.14, .14, 'lacquer') for s in (-1, 1)]; [B(m, -.5, .5, y, y + .025, -.15, .15, 'lacquer', bev=.005) for y in (.05, .46, .87)]; B(m, -.48, .48, 0, .88, -.14, -.125, 'oak'); [m.pic(.46, .3, (x, y, .08), 'books', uv=(k, 0, k + .9, 1)) for x, y, k in ((-.23, .225, 0), (.24, .225, .1), (-.23, .64, .05), (.24, .64, 0))]; [B(m, -.46, .47, y - .15, y + .148, -.1, .078, 'cardboard', tint=0xd8c8a8) for y in (.225, .64)]
     m = M('sidetable'); table('sidetable', .3, .2, .7, mat='oak'); m = LIB['sidetable']; m.pic(.3, .3, (0, .7015, 0), 'map', (-Q, 0, .1))
-    table('kiddesk', .5, .3, .7, mat='pine', tint=0xe8d8c0); m = LIB['kiddesk']; m.pic(.34, .34, (.12, .7015, .05), 'map', (-Q, 0, .3)); m.lathe([(0, 0), (.05, 0), (.012, .02), (.012, .06), (0, .06)], (-.35, .7, -.12), 'brass', 12, tint=BR); m.ball(.1, (-.35, .86, -.12), 'map'); m.ring(.106, .004, (-.35, .86, -.12), 'brass', (Q + .3, 0, 0), 24, 5, BR); m.lathe([(0, 0), (.07, 0), (.06, .02), (.01, .03), (.01, .3), (0, .3)], (-.05, .7, -.2), 'enamel', 12, tint=0xe0b050); shade(m, (-.05, .96, -.2), .05, .11, .13)
+    table('kiddesk', .5, .3, .7, mat='pine', tint=0xe8d8c0); m = LIB['kiddesk']; m.pic(.34, .34, (.12, .7015, .05), 'map', (-Q, 0, .3)); m.lathe([(0, 0), (.05, 0), (.012, .02), (.012, .06), (0, .06)], (-.35, .7, -.12), 'brass', 12, tint=BR); m.ball(.1, (-.35, .86, -.12), 'map'); m.ring(.106, .004, (-.35, .86, -.12), 'brass', (Q + .3, 0, 0), 24, 5, BR)
     table('ktable', .55, .375, .75, mat='pine', tint=0xf0e0c8); m = LIB['ktable']; B(m, -.56, .56, .75, .756, -.385, .385, 'tiles', bev=.002); m.lathe([(0, 0), (.05, 0), (.11, .02), (.115, .026), (.04, .01), (0, .01)], (.3, .756, .1), 'china', 20); m.lathe([(0, 0), (.03, 0), (.036, .08), (.032, .08), (.028, .012), (0, .012)], (-.05, .756, -.2), 'crystal', 14); m.box(.17, .004, .22, (-.12, .76, -.24), 'cardboard', 0, (0, .3, 0)) if False else None
-    m = M('nightstand'); B(m, -.22, .22, .08, .57, -.19, .18, 'lacquer', bev=.008); B(m, -.24, .24, .57, .6, -.2, .2, 'lacquer', bev=.008); panel(m, -.21, .21, .1, .38, .2, 'lacquer', .04); B(m, -.21, .21, .4, .55, .18, .2, 'lacquer', bev=.006); knob(m, 0, .47, .2); knob(m, .14, .25, .2); [B(m, x - .02, x + .02, 0, .08, z - .02, z + .02, 'oak') for x in (-.19, .19) for z in (-.16, .15)]; m.lathe([(0, .6), (.06, .6), (.05, .62), (.012, .63), (.012, .8), (0, .8)], (-.12, 0, -.08), 'china', 14); shade(m, (-.12, .78, -.08), .06, .13, .17)
+    m = M('nightstand'); B(m, -.22, .22, .08, .57, -.19, .18, 'lacquer', bev=.008); B(m, -.24, .24, .57, .6, -.2, .2, 'lacquer', bev=.008); panel(m, -.21, .21, .1, .38, .2, 'lacquer', .04); B(m, -.21, .21, .4, .55, .18, .2, 'lacquer', bev=.006); knob(m, 0, .47, .2); knob(m, .14, .25, .2); [B(m, x - .02, x + .02, 0, .08, z - .02, z + .02, 'oak') for x in (-.19, .19) for z in (-.16, .15)]
     LIB['bed'].name = 'bed'
 def kid():
     m = M('kidbed'); [B(m, -.45, .45, .2, h, z - .02, z + .02, 'pine', bev=.012, tint=0xe8d8c8) for z, h in ((-.88, .95), (.88, .6))]; [B(m, x - .02, x + .02, .22, .36, -.88, .88, 'pine', tint=0xe8d8c8) for x in (-.43, .43)]; [B(m, x - .03, x + .03, 0, .25, z - .03, z + .03, 'pine') for x in (-.42, .42) for z in (-.87, .87)]; m.soft(.84, .14, 1.72, (0, .38, 0), 'mattress', e=.35, n=9, lump=.01); m.sheet(lambda u, v: Vector(((u - .5) * 1.0, (.475 - max(0, abs(u - .5) - .42) * 1.9) + .012 * nz((u * 4, v * 5, 2), 2), .84 - v * 1.2)), 24, 20, 'plaid', (1.1, 1.3)); m.soft(.56, .13, .34, (0, .5, -.63), 'linen', (.15, .06, 0), e=.5, n=9, lump=.015, sag=.03); m.pic(.7, .28, (0, .4, .902), 'toys')
@@ -119,7 +118,7 @@ def hall():
         x = -.95 + i * .27; m.tube([(x, 1.68, -.14), (x, 1.66, -.08), (x, 1.7, -.05)], .007, 'brass', 7, BR)
         if i in (1, 7): continue
         c, mt, L = [(0xffffff, 'coat', 1.05), (0, '', 0), (0xc0a888, 'coat', .85), (0x8898b0, 'coat', 1.1), (0xffffff, 'leather', .8), (0xb09878, 'plaid', .5), (0xffffff, 'coat', 1.0), (0, '', 0)][i]
-        def f(u, v, x=x, L=L, i=i): a = (u - .5) * 2 * P; r = .05 + .1 * min(1, v * 5) ** .6 + .05 * v; fo = 1 + .1 * math.sin(a * 5 + i) * v; return Vector((x + math.sin(a) * r * 1.05 * fo, 1.66 - L * v - .02 * math.cos(a), -.05 + math.cos(a) * r * .62 * fo))
+        def f(u, v, x=x, L=L, i=i): a = (.5 - u) * 2 * P; r = .05 + .1 * min(1, v * 5) ** .6 + .05 * v; fo = 1 + .1 * math.sin(a * 5 + i) * v; return Vector((x + math.sin(a) * r * 1.05 * fo, 1.66 - L * v - .02 * math.cos(a), -.05 + math.cos(a) * r * .62 * fo))
         m.sheet(f, 30, 14, mt, (1.4, 2), tint=c, both=False)
         if mt == 'coat': [m.tube([(x + s * .12, 1.56, -.03), (x + s * .17, 1.25, .0), (x + s * .165, 1.0, .03)], lambda t: .052 - .008 * t, mt, 10, c) for s in (-1, 1)]; [m.disc(.012, (x + .02, 1.45 - k * .14, .07 + .02 * k), 'bakelite', n=10) for k in range(4)]
     m.lathe([(0, 1.89), (.16, 1.89), (.15, 1.92), (.1, 1.93), (.095, 2.02), (0, 2.03)], (-.7, 0, -.02), 'coat', 18); m.ball((.13, .08, .15), (.3, 1.96, -.02), 'fur')
@@ -168,7 +167,7 @@ def stairwell():
     m = M('rail'); [B(m, -.3, .3, .0 + i * -.0, .02, -.8 + i * .33, -.5 + i * .33, 'concrete') for i in range(5)]; [m.tube([(.3, 0, -.8 + i * .2), (.3, .95, -.8 + i * .2)], .011, 'iron', 7) for i in range(9)]; m.tube([(.3, .96, -.85), (.3, .96, .85)], .024, 'oak', 9)
     m = M('balcony'); [m.tube([(-2.05 + i * .137, 0, 0), (-2.05 + i * .137, 1.05, 0)], .01, 'iron', 6) for i in range(31)]; m.tube([(-2.1, 1.06, 0), (2.1, 1.06, 0)], .025, 'iron', 9); m.sheet(lambda u, v: Vector(((u - .5) * 4.2, 1.08 + .05 * math.sin(v * P) + .01 * nz((u * 20, 0, v), 2), (v - .5) * .09)), 40, 5, 'snow', (3, .1))
 def tv():
-    m = M('tv'); [m.tube([(a * .36, .5, b * .15), (a * .42, 0, b * .2)], lambda t: .02 - .006 * t, 'oak', 10) for a in (-1, 1) for b in (-1, 1)]; B(m, -.48, .48, .5, .54, -.25, .25, 'lacquer', bev=.01); B(m, -.4, .4, .54, 1.1, -.24, .1, 'lacquer', bev=.02, seg=2); m.pic(.78, .54, (0, .82, .1015), 'tvfront'); m.pic(.36, .36, (0, 1.1025, -.06), 'lace!', (-Q, 0, 0)); m.box(.09, .03, .06, (0, 1.12, -.08), 'bakelite', .008); [m.tube([(s * .02, 1.13, -.08), (s * .2, 1.42, -.09)], .003, 'steel', 6) for s in (-1, 1)]
+    m = M('tv'); [m.tube([(a * .36, .5, b * .15), (a * .42, 0, b * .2)], lambda t: .02 - .006 * t, 'oak', 10) for a in (-1, 1) for b in (-1, 1)]; B(m, -.48, .48, .5, .54, -.25, .25, 'lacquer', bev=.01); B(m, -.4, .4, .54, 1.1, -.24, .1, 'lacquer', bev=.02, seg=2); m.pic(.78, .54, (0, .82, .1015), 'tvfront'); m.pic(.36, .36, (0, 1.1025, -.06), 'tulle', (-Q, 0, 0)); m.box(.09, .03, .06, (0, 1.12, -.08), 'bakelite', .008); [m.tube([(s * .02, 1.13, -.08), (s * .2, 1.42, -.09)], .003, 'steel', 6) for s in (-1, 1)]
     m = M('ficus'); m.lathe([(0, 0), (.13, 0), (.17, .3), (.18, .3), (.18, .33), (.16, .33), (.15, .28), (0, .28)], (0, 0, 0), 'brick', 20, tint=0xd8a080); m.tube([(0, .28, 0), (.03, .7, .02), (-.02, 1.2, 0), (.02, 1.55, .03)], lambda t: .018 - .01 * t, 'oak', 8)
     for i in range(26):
         y = .5 + i * .042; a = i * 2.4; L = .17 + .08 * math.sin(i * 1.7); m.sheet(lambda u, v, y=y, a=a, L=L: (lambda r, w: Vector((math.cos(a) * r - math.sin(a) * w, y + .1 * math.sin(v * 2.4) - .1 * v * v, math.sin(a) * r + math.cos(a) * w)))(.02 + v * L, (u - .5) * .11 * math.sin(min(1, v * 1.05) * P) ** .7), 4, 6, 'leaves', (.4, .8))
@@ -195,7 +194,12 @@ def items():
     m = M('folder'); B(m, -.12, .12, 0, .022, -.16, .16, 'cardboard', bev=.003, tint=0xd0d0c8); m.pic(.238, .318, (0, .0228, 0), 'folder', (-Q, 0, 0)); m = M('letter'); m.sheet(lambda u, v: Vector(((u - .5) * .2, .004 + .014 * abs(math.sin(v * P * 1.5)), (.5 - v) * .28)), 4, 14, 'letter', (1, 1)); m = M('note', False); m.sheet(lambda u, v: Vector(((u - .5) * .15, (v - .5) * .2, .012 + .01 * (1 - v) ** 2)), 4, 5, 'letter', (1, 1)); m.cyl(.006, .01, (0, .085, .02), 'steel', rot=(Q, 0, 0), n=8)
     m = M('torch'); m.lathe([(0, 0), (.019, 0), (.02, .01), (.018, .1), (.028, .135), (.03, .16), (.026, .16), (.02, .14), (0, .14)], (0, .03, 0), 'steel', 18, (Q, 0, 0)); m.box(.012, .008, .025, (0, .05, .06), 'bakelite', .002)
     m = M('book'); m.box(.15, .02, .21, (0, .01, 0), 'letter', .001); m.pic(.15, .21, (0, .0205, 0), 'bookstop', (-Q, 0, 0)); B(m, -.077, .077, 0, .003, -.107, .107, 'leather')
-    m = M('print'); m.pic(.105, .25, (0, .003, 0), 'water', (-Q, 0, 0)) # заготовка мокрого следа, форму режет сцена
+    m = M('print'); O = [(-.035, -.12), (0, -.13), (.032, -.12), (.036, -.08), (.028, -.02), (.034, .04), (.05, .085), (.03, .11), (-.02, .115), (-.042, .09), (-.032, .03), (-.03, -.05)]; flat = lambda pts: m.add([(x, .004, -z) for x, z in pts], [tuple(range(len(pts)))], [[(x * 4 + .5, z * 4 + .5) for x, z in pts]], 'water')
+    flat(O); [flat([(-.036 + i * .021 + math.cos(k / 8 * 2 * P) * (.011 - .0012 * i), .142 - .0025 * i * i + math.sin(k / 8 * 2 * P) * (.016 - .0012 * i)) for k in range(8)]) for i in range(5)] # босой след
+    m = M('puddle'); m.sheet(lambda u, v: Vector((math.cos(u * 2 * P) * v * (.42 + .07 * math.sin(u * 19) + .05 * math.sin(u * 31)), .004, math.sin(u * 2 * P) * v * (.3 + .06 * math.sin(u * 25)))), 40, 2, 'water', (1, 1), both=False)
+    m = M('tubwater'); m.sheet(lambda u, v: Vector((math.cos(u * 2 * P) * v * .27, .001, math.sin(u * 2 * P) * v * .66)), 36, 3, 'water', (1, 2), both=False)
+    m = M('crack0', False); star = lambda x, y, n, r, sd: [m.tube([(x, y, 0), (x + math.cos(a) * r * .5 + .004 * math.sin(a * 7), y + math.sin(a) * r * .5, 0), (x + math.cos(a + .15) * r, y + math.sin(a + .15) * r, 0)], .0006, 'steel', 4) for a in [sd + i * 2 * P / n + .3 * math.sin(i * 5 + sd) for i in range(n)]]; star(.03, .035, 7, .05, 0); m = M('crack1', False); star(-.028, -.03, 9, .06, 1)
+    m = M('flame', False); m.lathe([(0, 0), (.004, .004), (.0055, .012), (.003, .024), (0, .034)], (0, 0, 0), 'glow', 10, tint=0xffc070)
 polished(mirrors) if False else mirrors(); [window(f'window{i}', w) for i, w in ((0, 1.5), (1, 1.6))]; curtains('curtain0', 1.5, 2.55); curtains('curtain1', 1.6, 2.55); curtains('curtaink', 1.6, 1.35, 'plaid'); doors(); radiator(); lamps(); furniture(); kid(); hall(); wet(); kitchen(); store(); stairwell(); tv(); wall_(); items()
 if os.path.exists(H + '/people.py'): exec(compile(open(H + '/people.py').read(), H + '/people.py', 'exec'))
 save(os.environ.get('THINGS_OUT', H + '/../public/things.bin'), sys.argv[1:])

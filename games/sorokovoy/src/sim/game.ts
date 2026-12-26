@@ -4,8 +4,8 @@ import { aim, type Diff, type Ev, type GameLike, type Input, type Read, type Tar
 import { hyp, Mover, Rng, type Spot, turn } from '../../../../shared/horror/world'
 import { ARMCHAIR, build, DOORS, FRONT, inRoom, KETTLE, LUMS, type Mirror, mirrors, near, NOOKS, PANTRY, roomAt, SPOTS, START, TABLE } from './map'
 import { NAMES, NOTES } from './text'
-export interface Tune { lives: number; /** скорость погони */ hunt: number; /** от трёх до шести, секунд */ night: number; /** раз во сколько секунд он идёт завешивать зеркало */ cover: number; /** сколько не лезет после того, как отец не пустил */ cool: number; /** на сколько секунд хватает зеркальца */ mist: number; /** холод от отца, доля в секунду */ cold: number; /** сколько держать балкон на рассвете */ send: number; /** насколько охотно второй идёт в обход отца */ flank: number; /** как быстро отец успевает перейти, м/с */ dad: number }
-export const TUNE: Record<Diff, Tune> = { norm: { lives: 3, hunt: 3.25, night: 300, cover: 36, cool: 12, mist: 4.2, cold: 0.55, send: 11, flank: 2.4, dad: 2.2 }, hard: { lives: 2, hunt: 3.7, night: 390, cover: 20, cool: 6, mist: 3, cold: 0.8, send: 16, flank: 4, dad: 1.8 } }
+export interface Tune { lives: number; /** скорость погони */ hunt: number; /** от трёх до шести, секунд */ night: number; /** раз во сколько секунд он идёт завешивать зеркало */ cover: number; /** сколько не лезет после того, как отец не пустил */ cool: number; /** на сколько секунд хватает зеркальца */ mist: number; /** холод от отца, доля в секунду */ cold: number; /** сколько держать балкон на рассвете */ send: number; /** насколько охотно второй идёт в обход отца */ flank: number; /** как быстро отец успевает перейти, м/с */ dad: number; /** сколько секунд он слаб после того, как удержал */ tire: number }
+export const TUNE: Record<Diff, Tune> = { norm: { lives: 3, hunt: 3.35, night: 300, cover: 32, cool: 9, mist: 3.8, cold: 0.55, send: 12, flank: 2.4, dad: 2, tire: 7 }, hard: { lives: 2, hunt: 3.7, night: 360, cover: 20, cool: 6, mist: 3, cold: 0.8, send: 15, flank: 3, dad: 1.8, tire: 7.7 } }
 export const SET = ['bread', 'glass', 'candle', 'portrait'] as const, HIS = ['half', 'mitten', 'mug'] as const, CLUES = ['marks', 'lab', 'tape2'] as const
 export type SonSt = 'shut' | 'still' | 'roam' | 'search' | 'hunt' | 'held' | 'flee' | 'cover'
 export interface Item { id: string; x: number; y: number; z: number; in: string }
@@ -15,7 +15,7 @@ const back = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), PD = { x: PANT
 export class Game implements GameLike {
   w = build(); p = new Walker(START.x, START.z); ev: Ev[] = []; end: string | null = null; time = 0; seen = new Set<string>(); did = new Set<string>(); /** в карманах */ bag = new Set<string>(); /** на столе */ table = new Set<string>(); items: Item[] = []
   part = 0; /** часы третьей части, 0..1 */ clock = 0; lives: number; warm = 1; torch = false; hand = false; mist = 0; fog = false; mir = mirrors(); caught = 0; who: 'dad' | 'son' = 'son'; work = { id: '', k: 0 }; boil = 0; lum: number[] = LUMS.map(() => 1); send = 0; six = 0
-  dad = { m: new Mover(14.6, 8.7), gaze: 0, st: 'post' as 'post' | 'come' | 'linger', t: 0, /** держит */ strong: false, /** где его видно игроку */ seen: null as Mirror | 'hand' | 'kettle' | null, yaw: Math.PI, rest: 0, on: false, to: null as Spot | null }
+  dad = { m: new Mover(14.6, 8.7), gaze: 0, st: 'post' as 'post' | 'come' | 'linger', t: 0, /** держит */ strong: false, /** где его видно игроку */ seen: null as Mirror | 'hand' | 'kettle' | null, yaw: Math.PI, rest: 0, on: false, to: null as Spot | null, /** слаб ещё столько секунд */ weak: 0 }
   son = { m: new Mover(11.5, 10.4), st: 'shut' as SonSt, t: 0, cool: 0, cover: 0, think: 0, lost: 0, goal: { x: 11.5, z: 10 } as Spot, nook: -1, mir: null as Mirror | null, near: 0, tease: 8 }
   /** мокрые следы */ prints: { x: number; z: number; yaw: number; t: number; left: boolean }[] = []
   K: Tune; r: Rng; private room = ''; private foot = false
@@ -114,7 +114,7 @@ export class Game implements GameLike {
   }
   // ---------- отец
   private stepDad(dt: number) {
-    const F = this.dad, p = this.p, S = this.son, late = this.part >= 2, d = near(F.m, p.x, p.z); F.seen = this.reflect(F.m.x, F.m.z); F.strong = late && (F.seen === 'hand' || this.covered(F.m.x, F.m.z)); F.rest -= dt
+    const F = this.dad, p = this.p, S = this.son, late = this.part >= 2, d = near(F.m, p.x, p.z); F.seen = this.reflect(F.m.x, F.m.z); F.weak = Math.max(0, F.weak - dt); F.strong = late && F.weak <= 0 && (F.seen === 'hand' || this.covered(F.m.x, F.m.z)); F.rest -= dt
     if (F.seen) { F.gaze = Math.min(2.5, F.gaze + dt); if (F.gaze > 0.45 && !this.did.has('first')) { this.did.add('first'); this.ev.push({ t: 'first' }); this.msg('В чайнике видно дверь за вашей спиной. В дверях кто-то стоит.') } } else F.gaze = Math.max(0, F.gaze - dt * 0.8)
     if (F.gaze > 1.1 && F.st !== 'come') { F.st = 'come'; if (!late && !this.did.has('turn')) { this.did.add('turn'); this.msg('Он повернулся. Не смотрите на него долго.') } this.ev.push({ t: 'turned', x: F.m.x, y: 1.4, z: F.m.z }) }
     if (late) { if (F.st !== 'post' && !F.seen && (F.t -= dt) < 0) F.st = 'post'; else if (F.seen) F.t = 1; if (F.rest <= 0) { F.rest = 0.3; F.to = this.guard(F.st === 'come' ? 1.0 : 1.6) } const q = F.to; if (q) { const n = near(F.m, q.x, q.z); if (n > 0.15) { if (!F.seen && n > 0.8) { F.m.x = q.x; F.m.z = q.z; F.m.forget() } else F.m.go(this.w, q.x, q.z, this.K.dad, dt, undefined, () => this.sfx('creak', F.m, 0.25, 0)) } } }
@@ -134,11 +134,11 @@ export class Game implements GameLike {
     const walk = (x: number, z: number, v: number) => m.go(this.w, x, z, v, dt, F.strong && S.st !== 'flee' ? (a, b) => hyp(a - F.m.x, b - F.m.z) < 1.3 ? K.flank : 0 : undefined, () => { this.foot = !this.foot; this.prints.push({ x: m.x + Math.cos(m.yaw) * (this.foot ? 0.09 : -0.09), z: m.z - Math.sin(m.yaw) * (this.foot ? 0.09 : -0.09), yaw: m.yaw, t: this.time, left: this.foot }); if (this.prints.length > 70) this.prints.shift(); this.sfx('wet', m, S.st === 'hunt' ? 1 : 0.75, 0) }, 0.7)
     if (los && d < 8 && this.six) return
     // отец не пускает
-    const fd = near(m, F.m.x, F.m.z); if (F.strong && fd < 1.45 && S.st !== 'held' && S.st !== 'flee' && S.st !== 'still' && ((p.x - m.x) * (F.m.x - m.x) + (p.z - m.z) * (F.m.z - m.z) > 0 || fd < 0.8)) { S.st = 'held'; S.t = 1.5; m.speed = 0; if (!this.did.has('held')) { this.did.add('held'); this.msg('Он остановился. Между вами кто-то стоит.') } this.ev.push({ t: 'held', x: m.x, y: 1.5, z: m.z }) }
+    const fd = near(m, F.m.x, F.m.z); if (F.strong && fd < 1.45 && S.st !== 'held' && S.st !== 'flee' && S.st !== 'still' && ((p.x - m.x) * (F.m.x - m.x) + (p.z - m.z) * (F.m.z - m.z) > 0 || fd < 0.8)) { S.st = 'held'; S.t = 1.5; m.speed = 0; if (!this.did.has('held')) { this.did.add('held'); this.msg('Он остановился. Между вами кто-то стоит.') } else if (!this.did.has('weak')) { this.did.add('weak'); this.msg('Отец удержал, но ослаб. Пока он не соберётся с силами, прячьтесь.') } this.ev.push({ t: 'held', x: m.x, y: 1.5, z: m.z }) }
     // видит
     const ang = Math.abs(back(Math.atan2(p.x - m.x, p.z - m.z) - m.yaw)), range = (this.torch ? 8.5 : this.lit ? 6.5 : 2.8) * (p.crouch ? 0.6 : 1) * (this.part === 2 ? 0.5 : 1); if (los && (S.st === 'roam' || S.st === 'search' || S.st === 'cover') && (d < 1.7 || (d < range && ang < 1.25)) && (S.cool <= 0 || d < 1.9)) this.hunt()
     switch (S.st) {
-      case 'held': m.yaw = turn(m.yaw, Math.atan2(F.m.x - m.x, F.m.z - m.z), dt * 6); if (S.t < 0) { S.st = 'flee'; S.goal = this.far(); S.t = 7; S.cool = K.cool / (this.part === 4 ? 2.6 : 1); m.forget() } break
+      case 'held': m.yaw = turn(m.yaw, Math.atan2(F.m.x - m.x, F.m.z - m.z), dt * 6); if (S.t < 0) { F.weak = K.tire; S.st = 'flee'; S.goal = this.far(); S.t = 7; S.cool = K.cool / (this.part === 4 ? 2.6 : 1); m.forget() } break
       case 'flee': if (walk(S.goal.x, S.goal.z, 2.7) || S.t < 0) { S.st = 'roam'; S.t = 0 } break
       case 'hunt': if (S.think < 0) { S.think = 0.35; m.forget() } if (los || this.part === 4) S.lost = 0; else if ((S.lost += dt) > 3.2 + rage) { S.st = 'search'; S.t = 5; S.goal = { x: p.x, z: p.z }; break } walk(p.x, p.z, (this.part === 2 ? 2.35 : K.hunt)); if (d < 0.82 && los) this.grab('son'); break
       case 'search': if (walk(S.goal.x, S.goal.z, 1.7) || S.t < -6) { m.yaw += dt * 1.8; if (S.t < 0) { S.st = 'roam'; S.t = 0 } } break
@@ -149,7 +149,7 @@ export class Game implements GameLike {
   }
   private grab(who: 'dad' | 'son') { this.who = who; this.caught = 0.01; this.hand = false; this.work = { id: '', k: 0 }; if (who === 'son') this.lives--; this.ev.push({ t: 'catch' }) }
   private wake() {
-    if (this.who === 'son' && this.lives <= 0) { this.over('taken'); return } this.caught = 0; const p = this.p, S = this.son; Object.assign(p, { x: ARMCHAIR.x, z: ARMCHAIR.z, yaw: Math.atan2(ARMCHAIR.x - 8, ARMCHAIR.z - 2), pitch: 0, run: 1, tired: false }); this.warm = 0.75; this.dad.st = 'post'; this.dad.gaze = 0; this.dad.rest = 0; if (this.part >= 2) { const f = this.far(); S.m.x = f.x; S.m.z = f.z; S.st = 'roam'; S.t = 0; S.nook = -1; S.cool = 12; S.m.forget() }
+    if (this.who === 'son' && this.lives <= 0) { this.over('taken'); return } this.caught = 0; const p = this.p, S = this.son; Object.assign(p, { x: ARMCHAIR.x, z: ARMCHAIR.z, yaw: Math.atan2(ARMCHAIR.x - 8, ARMCHAIR.z - 2), pitch: 0, run: 1, tired: false }); this.warm = 0.75; this.dad.st = 'post'; this.dad.gaze = 0; this.dad.rest = 0; this.dad.weak = 0; if (this.part >= 2) { const f = this.far(); S.m.x = f.x; S.m.z = f.z; S.st = 'roam'; S.t = 0; S.nook = -1; S.cool = 12; S.m.forget() }
     // то, что было в карманах, снова где-то в квартире
     if (this.who === 'dad') { for (const it of this.items) if (this.bag.has(it.id) && it.id !== 'tape2') { this.bag.delete(it.id); Object.assign(it, this.r.pick(SPOTS[it.id])) } if (this.part >= 2) for (const m of this.mir) if (m.kind === 'wall') m.open = false }
     this.ev.push({ t: 'wake' }, { t: 'save' })
