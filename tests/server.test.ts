@@ -40,7 +40,7 @@ it('Пятый: страница, проверка связи, комната н
   await new Promise(r => setTimeout(r, 1500)); b.send('setup', { ready: true }); await expect.poll(() => (seen.a.members as { ready: boolean }[]).some(m => m.ready)).toBe(true); await b.leave(); await expect.poll(() => seen.a.members.length).toBe(1); await a.leave()
 }, 20000)
 it('витрина: 33 игры, у каждой обложка и папка, числа концовок верные', () => {
-  const need = createRequire(import.meta.url), page = html(); expect(all.length).toBe(33); expect(new Set(all.map(g => g.id)).size).toBe(33); expect(sections[0].games.map(g => g.name)).toEqual(['Nice Try', 'Внучек', 'Нутро', 'Пятый'])
+  const need = createRequire(import.meta.url), page = html(); expect(all.length).toBe(33); expect(new Set(all.map(g => g.id)).size).toBe(33); expect(sections[0].games.map(g => g.name)).toEqual(['Nice Try', 'Пятый'])
   for (const g of all) { expect(existsSync(`hub/public/covers/${g.id}.webp`), g.id).toBe(true); expect(page).toContain(`href="${g.href}"`); const dir = 'games' + (g.href.startsWith('/duo/') ? `/duo/games/${g.id}` : g.href); expect(existsSync(dir), dir).toBe(true); expect(/[\u2013\u2014]/.test(g.name + g.text + g.info)).toBe(false)
     if (g.href.startsWith('/horror/')) { expect(Object.keys(need(`../games/horror/${g.id}/game.js`).ENDINGS).length, g.id).toBe(g.ends![1]); expect(readFileSync(`games/horror/${g.id}/ui.js`, 'utf8')).toContain(`getItem('${g.id}')`) } }
 })
