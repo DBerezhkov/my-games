@@ -8,7 +8,7 @@ export type Diff = 'walk' | 'norm' | 'hard'
 /** first: с какой ночи начинается, ночей всего пять, капканы стоят со второй */
 export const DIFF: Record<Diff, { name: string; text: string; speed: number; ear: number; eye: number; round: number; first: number }> = {
   norm: { name: 'Сложно', text: 'Пять ночей. Она быстрая и чуткая', speed: 1.06, ear: 1.12, eye: 1.1, round: 160, first: 1 },
-  hard: { name: 'Прям пиздец', text: 'Три ночи вместо пяти, капканы сразу', speed: 1.2, ear: 1.4, eye: 1.35, round: 115, first: 3 },
+  hard: { name: 'Кошмар', text: 'Три ночи вместо пяти, капканы сразу', speed: 1.2, ear: 1.4, eye: 1.35, round: 115, first: 3 },
   walk: { name: '', text: '', speed: 0, ear: 0, eye: 0, round: 1e9, first: 1 },
 }
 export interface Input { mx: number; mf: number; run: boolean; crouch: boolean; hold: boolean; yaw: number; pitch: number }

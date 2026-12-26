@@ -3,7 +3,7 @@ import { aim, type Diff, type Ev, type GameLike, type Input, type Read, type Tar
 import { hyp, Rng, type Spot, turn } from '../../../../shared/horror/world'
 import { cell, CRACKED, Floe, ICE, IN, local, N, PLANK, THIN, WATER } from './map'
 import { ITEM, NOTES, TALK } from './text'
-/** чем «Сложно» отличается от «Прям пиздец» */
+/** чем «Сложно» отличается от «Кошмар» */
 export const RULE = {
   norm: { lives: 2, cold: 400, limit: 1680, wind: 1.42, cool: 4, see: 15, notice: 0.6, hunt: 5, tug: 54, climb: 2.6, dive: 0.5, boat: 45, bait: 32, host: 24, near: 500, thaw: 38, guess: 0.7, hit: 2.1 },
   hard: { lives: 2, cold: 320, limit: 1260, wind: 1.3, cool: 3.5, see: 19, notice: 0.55, hunt: 5.6, tug: 42, climb: 2.8, dive: 0.4, boat: 60, bait: 22, host: 15, near: 440, thaw: 45, guess: 0.75, hit: 2.25 },

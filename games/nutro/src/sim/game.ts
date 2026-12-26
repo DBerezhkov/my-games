@@ -7,7 +7,7 @@ export const USE: Record<ItemId, string> = { crank: 'Нужна клети в Р
 export type Diff = 'walk' | 'norm' | 'hard'
 /** n: людоедов, моделей в scene.ts три, больше не ставить */
 export const DIFF: Record<Diff, { name: string; text: string; n: number; speed: number; ear: number; lives: number }> = {
-  norm: { name: 'Сложно', text: 'Трое. Поймают трижды, и конец', n: 3, speed: 1.05, ear: 1.1, lives: 3 }, hard: { name: 'Прям пиздец', text: 'Те же трое, но быстрее и чутче. Поймают раз, и всё', n: 3, speed: 1.15, ear: 1.3, lives: 1 },
+  norm: { name: 'Сложно', text: 'Трое. Поймают трижды, и конец', n: 3, speed: 1.05, ear: 1.1, lives: 3 }, hard: { name: 'Кошмар', text: 'Те же трое, но быстрее и чутче. Поймают раз, и всё', n: 3, speed: 1.15, ear: 1.3, lives: 1 },
   walk: { name: '', text: '', n: 0, speed: 0, ear: 0, lives: 9 },
 }
 export type End = 'lift' | 'boom' | 'sifon' | 'dry' | 'eaten'

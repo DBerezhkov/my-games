@@ -9,7 +9,7 @@ import { View } from './view/scene'
 export const SOUNDS = 'step crust wood hwood ice door slam bang crack bolt plank canister take page j_box j_diesel j_ice j_winch j_radio j_plank dstart diesel wind storm wind1 gust stove hum dread fire light heliloop heli heart cross scream ring static breath'.split(' ')
 const NIGHTS = ['первая', 'вторая', 'третья', 'четвёртая'], BASE = ['', 'b2', 'b3', 'b4', 'b5']
 let zone = '', breath = 0
-/** на «Прям пиздец» секунд не видно, только слова */
+/** на «Кошмаре» секунд не видно, только слова */
 const far = (g: Game) => g.diff === 'norm' ? `Отстаёт на ${Math.max(0, Math.round(g.gap))} с` : g.gap > 32 ? 'Далеко' : g.gap > 16 ? 'Подходит' : 'Рядом'
 const time = (s: number) => s <= 0 ? 'Срок прошёл' : `До срока ${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
 void run<Game>({
