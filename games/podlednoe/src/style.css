@@ -1,0 +1,6 @@
+:root{--paper:#dbe4e8;--ink:#18222a;--red:#b8501c;--dim:#8fa0aa;--night:#04080c;--title:linear-gradient(180deg,#f2f7f9 22%,#8fb4c2 58%,#16303c 60%,#0a1a22)}
+#dark{background:radial-gradient(ellipse at center,transparent 46%,rgba(2,6,10,.8) 100%)}
+#warn{color:#cfe6f0}
+#state{max-width:min(300px,40vw)}#state b{color:#e8955c}
+.sheet{background:#e4ddcb}
+.menu .name{font-size:clamp(46px,9.4vw,104px)}
