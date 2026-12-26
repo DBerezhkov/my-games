@@ -137,6 +137,7 @@ def big():
         m.sheet(lambda u, v, a=a: Vector((-.02 + .05 * math.sin(u * P) * math.sin(v * P * 2), .6 + 3.2 * v, -.42 + .84 * u)) if (a + int(v * 9)) % 7 else Vector((-.02, .6 + 3.2 * v, -.42 + .5 * u)), 6, 14, 'canvas', (.5, 2))
         m.parts[k:] = [([R @ v + Vector((2.25, 7.1, 0)) for v in V], *r) for V, *r in m.parts[k:]]
     B(m, -.55, .55, .0, 1.9, 1.7, 1.75, 'door', cut=.6); [m.tube([(s * 1.7, 0, s2 * 1.7), (s * 1.7, 7, s2 * 1.7)], .09, 'woodl', 7) for s in (-1, 1) for s2 in (-1, 1)]
+    m.parts[:] = [([v * .5 for v in V], *q) for V, *q in m.parts] # в файле координаты до 8 м, сцена ставит вдвое
     car()
 def car():
     m = M('car') # старая бежевая легковушка, перёд смотрит на -z
@@ -144,16 +145,16 @@ def car():
         return .80 - .05 * abs(z / 2) ** 4
     def body(u, v): # сечение: u вокруг, v вдоль
         z = -2.03 + 4.06 * v; w = prof(z); top = .86 - .10 * max(0, -(z + .9)) * .5 - .04 * max(0, z - 1.1); a = u * 2 * P; c, s = math.cos(a), math.sin(a); n = 5.0; r = (abs(c) ** n + abs(s) ** n) ** (-1 / n); x = c * r * w; y = .56 + s * r * (top - .56) if s > 0 else .56 + s * r * .28; x *= 1 - .06 * max(0, (.45 - y) * 2); return Vector((x, y, z))
-    m.sheet(lambda u, v: body(1 - u, v), 40, 30, 'carpaint', (3, 3), both=False); [m.add([tuple(body(i / 28, v)) for i in range(28)], [tuple(range(28)) if v == 0 else tuple(range(28))[::-1]], [[(body(i / 28, v).x * .6 + .5, body(i / 28, v).y * .6) for i in (range(28) if v == 0 else range(27, -1, -1))]], 'carpaint') for v in (0, 1)]
+    m.sheet(lambda u, v: body(u, v), 40, 30, 'carpaint', (3, 3), both=False); [m.add([tuple(body(i / 28, v)) for i in range(28)], [tuple(range(28)) if v == 1 else tuple(range(28))[::-1]], [[(body(i / 28, v).x * .6 + .5, body(i / 28, v).y * .6) for i in (range(28) if v == 1 else range(27, -1, -1))]], 'carpaint') for v in (0, 1)]
     lo = [(-.72, .84, -1.12), (.72, .84, -1.12), (.72, .84, 1.25), (-.72, .84, 1.25)]; hi = [(-.56, 1.39, -.5), (.56, 1.39, -.5), (.56, 1.39, .72), (-.56, 1.39, .72)]
     V = lo + hi; m.add(V, [(0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)], [[(0, 0), (.1, 1), (.9, 1), (1, 0)]] * 4, 'carglass'); B(m, -.59, .59, 1.375, 1.425, -.54, .77, 'carpaint', bev=.022, seg=2)
     for a, b in ((0, 4), (1, 5), (2, 6), (3, 7)): m.tube([lo[a], hi[b - 4]], .035, 'carpaint', 7)
     [m.tube([(s * .725, .86, .12), (s * .575, 1.38, .12)], .025, 'carpaint', 6) for s in (-1, 1)]; [m.tube([(s * .73, .85, -1.12), (s * .73, .85, 1.25)], .014, 'zinc', 6) for s in (-1, 1)]
     for s in (-1, 1):
-        for z in (-1.28, 1.25): m.cyl(.3, .18, (s * .72, .3, z), 'carpart', rot=(0, 0, Q), n=26, bev=.03); m.lathe([(0, .0), (.17, 0), (.18, .012), (.16, .02), (.05, .015), (0, .03)], (s * .812, .3, z), 'zinc', 20, rot=(0, 0, -s * Q)); m.ring(.325, .016, (s * .797, .31, z), 'carpart', (0, 0, Q), 28, 6, a=2 * P)
+        for z in (-1.28, 1.25): m.cyl(.3, .18, (s * .69, .3, z), 'carpart', rot=(0, 0, Q), n=26, bev=.03); m.lathe([(0, .0), (.17, 0), (.18, .012), (.16, .02), (.05, .015), (0, .03)], (s * .782, .3, z), 'zinc', 20, rot=(0, 0, -s * Q)); m.ring(.325, .016, (s * .775, .31, z), 'carpart', (0, 0, Q), 28, 6, a=2 * P)
         m.tube([(s * .815, .62, -1.9), (s * .83, .62, 0), (s * .815, .62, 1.9)], .012, 'zinc', 5); [B(m, s * .8 - .015, s * .8 + .03, .7, .73, z, z + .14, 'zinc') for z in (-.15, .85)]; [m.tube([(s * .806, .34, z), (s * .81, .82, z)], .004, 'carpart', 4) for z in (-.98, .14, 1.0)]
         m.lathe([(0, .02), (.07, .015), (.095, 0), (.1, -.02)], (s * .55, .62, -2.02), 'carglass', 18, rot=(-Q, 0, 0)); m.ring(.1, .012, (s * .55, .62, -2.03), 'zinc', (Q, 0, 0), 18, 5); m.box(.2, .13, .03, (s * .6, .62, 2.03), 'brick', tint=0xff9080); m.tube([(s * .72, .95, -.85), (s * .9, .97, -.86)], .01, 'carpart', 5); m.box(.13, .09, .04, (s * .93, .99, -.86), 'carpart')
-    B(m, -.42, .42, .5, .74, -2.045, -2.02, 'carpart'); [B(m, -.4, .4, .53 + i * .045, .545 + i * .045, -2.06, -2.03, 'zinc', bev=.002) for i in range(5)]; [B(m, -.8, .8, .36, .44, z - .05, z + .05, 'zinc', bev=.015, seg=2) for z in (-2.09, 2.09)]; m.pic(.48, .11, (0, .4, -2.142), 'paper', rot=(0, P, 0)); m.sheet(lambda u, v: Vector((-.64 + 1.28 * u, .878 - .02 * (u - .5) ** 2 * 4 - .045 * (1 - v), -1.95 + .8 * v)), 8, 4, 'carpaint', (.7, .5), both=False)
+    B(m, -.42, .42, .5, .74, -2.045, -2.02, 'carpart'); [B(m, -.4, .4, .53 + i * .045, .545 + i * .045, -2.06, -2.03, 'zinc', bev=.002) for i in range(5)]; [B(m, -.8, .8, .36, .44, z - .05, z + .05, 'zinc', bev=.015, seg=2) for z in (-2.09, 2.09)]; m.pic(.48, .11, (0, .4, -2.142), 'paper', rot=(0, P, 0)); m.sheet(lambda u, v: Vector((-.64 + 1.28 * u, .878 - .02 * (u - .5) ** 2 * 4 - .045 * (1 - v), -1.95 + .8 * v)), 8, 4, 'carpaint', (.7, .5))
     for s in (-1, 1): m.soft(.5, .5, .14, (s * .3, .95, .0), 'scare', lump=.01); 
     m.soft(1.2, .45, .14, (0, .95, .75), 'scare', lump=.01); m.ring(.17, .014, (-.32, 1.0, -.55), 'carpart', (1.1, 0, 0), 18, 6)
 # ---------- в руках

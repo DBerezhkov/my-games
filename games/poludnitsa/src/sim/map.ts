@@ -26,7 +26,7 @@ export const CART = { x: 34.2, z: 17.4 }, PRIVY = { x: 45.6, z: 12.6 }
 /** где завивается рожь: из этих мест выбираются по зерну */
 export const KNOTS = [[15, 53], [24.5, 60], [33, 52], [38.5, 62], [55, 63.6], [5, 33], [28, 6.5], [51, 6.6]].map(([x, z]) => ({ x, z }))
 export const RYE: Rect[] = [{ x0: 2, z0: 47, x1: 61, z1: 67 }, { x0: 2, z0: 12, x1: 8, z1: 47 }, { x0: 2, z0: 2.4, x1: 58, z1: 10.4 }]
-const bare = [{ ...MILL, r: 3.4 }, { ...SCARE, r: 0.7 }]
+const bare = [{ ...MILL, r: 3.4 }, { ...SCARE, r: 1.2 }]
 export const inRye = (x: number, z: number) => RYE.some(r => within(r, x, z)) && !bare.some(b => Math.hypot(b.x - x, b.z - z) < b.r)
 // ---------- что стоит на месте: имя вещи, поворот, размер по осям и высота для столкновений
 export interface Prop { n: string; x: number; z: number; yaw?: number; w: number; d: number; h: number; y?: number; free?: boolean; scale?: number }
@@ -40,7 +40,7 @@ export const PROPS: Prop[] = [
   { n: 'cshelf', x: 82.1, z: 6.8, yaw: -Q, w: 0.5, d: 1.8, h: 1.8 }, { n: 'barrel', x: 79.1, z: 8, w: 0.6, d: 0.6, h: 0.9 }, { n: 'cbed', x: 80.8, z: 8.1, w: 1.6, d: 0.6, h: 0.4 }, { n: 'cladder', x: 79, z: 5.12, w: 0, d: 0, h: 0, free: true },
   { n: 'well', x: WELL.x, z: WELL.z, w: 1.3, d: 1.3, h: 0.9 }, { n: 'pump', x: PUMP.x, z: PUMP.z, w: 0.7, d: 0.5, h: 0.8 }, { n: 'cart', x: CART.x, z: CART.z, w: 2.7, d: 1.4, h: 1.05 }, { n: 'privy', x: PRIVY.x, z: PRIVY.z, w: 1.2, d: 1.2, h: 2.4 },
   { n: 'barnbench', x: 16.6, z: 40.4, yaw: Math.PI, w: 2, d: 0.7, h: 0.9 }, { n: 'barrel', x: 20.2, z: 40.3, w: 0.6, d: 0.6, h: 0.9 }, { n: 'plough', x: 13.4, z: 37.4, yaw: 0.5, w: 0.8, d: 1.4, h: 0.6 }, { n: 'hay', x: 13.3, z: 39.9, w: 2, d: 1.6, h: 1.1 }, { n: 'sacks', x: 12.8, z: 34.1, w: 0.8, d: 0.9, h: 0.7 }, { n: 'ladder', x: 18.4, z: 40.75, w: 0, d: 0, h: 0, free: true },
-  { n: 'car', x: CAR.x, z: CAR.z, w: 1.7, d: 4.1, h: 1.4 }, { n: 'scarecrow', x: SCARE.x, z: SCARE.z, yaw: -0.7, w: 0.3, d: 0.3, h: 1.9 }, { n: 'mill', x: MILL.x, z: MILL.z, w: 3.6, d: 3.6, h: 7 }, { n: 'yardbench', x: 38.6, z: 23.6, w: 1.5, d: 0.36, h: 0.46 },
+  { n: 'car', x: CAR.x, z: CAR.z, w: 1.7, d: 4.1, h: 1.4 }, { n: 'scarecrow', x: SCARE.x, z: SCARE.z, yaw: -0.7, w: 0.3, d: 0.3, h: 1.9 }, { n: 'mill', scale: 2, x: MILL.x, z: MILL.z, w: 3.6, d: 3.6, h: 7 }, { n: 'yardbench', x: 38.6, z: 23.6, w: 1.5, d: 0.36, h: 0.46 },
 ]
 // ---------- стены
 const q = (x0: number, z0: number, x1: number, z1: number, h = 3, id?: string): Wall => ({ x0, z0, x1, z1, h, id })
