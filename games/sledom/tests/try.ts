@@ -1,0 +1,4 @@
+import { Bot, game } from './bot'
+const [d, smart, n] = [process.argv[2] as 'norm' | 'hard', process.argv[3] === '1', +process.argv[4]]
+import { TUNE } from '../src/sim/game'
+if (process.env.TUNE) Object.assign(TUNE[d], JSON.parse(process.env.TUNE)); let win = 0, ends: string[] = []; for (let s = 1; s <= n; s++) { const t = Date.now(), b = new Bot(game(s * 77, d), smart, smart || process.argv[5] === '1'); b.slow = +(process.env.SLOW ?? 6); const nights: string[] = []; try { b.play() } catch (e) { ends.push('ОШИБКА ' + (e as Error).message) } if (b.g.end === 'bort') win++; ends.push(`${s}: ${b.g.end} ночь ${b.g.night} мин ${(b.g.time / 60).toFixed(1)} пойман ${b.catches} гэп ${b.min.toFixed(0)} дела ${[...b.g.done]} ${(Date.now() - t)}мс`); void nights } console.log(ends.join('\n')); console.log(d, smart ? 'осторожный' : 'глупый', win, 'из', n)

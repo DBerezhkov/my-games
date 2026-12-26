@@ -1,0 +1,3 @@
+:root{--paper:#dfe6ee;--ink:#1c2430;--red:#b2352b;--dim:#93a3b5;--night:#060b14;--title:linear-gradient(178deg,#f2f6fb 25%,#8fb0cf 68%,#24405e)}
+.sheet{--paper:#e6e0cf;--ink:#25231f}
+.shade{background:linear-gradient(90deg,rgba(4,8,16,.88),rgba(4,8,16,.5) 45%,transparent 75%)}
