@@ -25,7 +25,7 @@ export function house(s: Stage) {
       }
     }
     // торцы в широких проёмах
-    if (ax) s.box(w.x0, 0, p - T, w.x1, H, p + T, 'whitewash', 2.4, DARK, 'yYzZ'); else s.box(p - T, 0, w.z0, p + T, H, w.z1, 'whitewash', 2.4, DARK, 'yYxX')
+    for (const e of [a0, a1]) if (a1 - a0 > 0.25 && DOORS.some(d => d.bare && d.along === (ax ? 'x' : 'z') && Math.abs((ax ? d.z : d.x) - p) < 0.01 && Math.abs(Math.abs((ax ? d.x : d.z) - e) - d.w / 2) < 0.01)) { const f = e === a1; if (ax) s.box(e, 0, p - T, e, H, p + T, 'whitewash', 2.4, DARK, 'yYzZ' + (f ? 'x' : 'X')); else s.box(p - T, 0, e, p + T, H, e, 'whitewash', 2.4, DARK, 'yYxX' + (f ? 'z' : 'Z')) }
   }
   for (const d of DOORS) {
     const h = d.h ?? 2.2, ax = d.along === 'x', w = d.w / 2; if (h < H - 0.05) for (const sd of [-1, 1]) { const mx = ax ? d.x : d.x + sd * 0.2, mz = ax ? d.z + sd * 0.2 : d.z, bal = mz < 1.3, R = roomAt(mx, mz), m = bal ? 'brick' : PAINT[R.wall] && PAINT[R.wall] < 2.3 ? 'whitewash' : R.wall, q = (ax ? d.z : d.x) + sd * T, A = ax ? [d.x - w, h, q] : [q, h, d.z - w], al = ax ? [d.w, 0, 0] : [0, 0, d.w], up = [0, H - h, 0], front = ax ? sd > 0 : sd < 0; s.quad(A, front ? al : up, front ? up : al, m, m === 'whitewash' ? 2.4 : WALL[m] ?? 2, m === 'whitewash' ? 0xe8e4da : 0xffffff, 0.4) }

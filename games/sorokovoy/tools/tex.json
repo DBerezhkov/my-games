@@ -42,10 +42,31 @@
   "dadface",
   "sonface",
   "mouth",
-  "cover"
+  "cover",
+  "runner"
  ],
  "skip": [
-  "cover"
+  "cover",
+  "q_dooroak",
+  "q_carpet",
+  "q_lacquer",
+  "q_velour",
+  "q_knit",
+  "q_hoodie",
+  "q_skin",
+  "q_gilt",
+  "q_enamel",
+  "q_crystal",
+  "q_fridge",
+  "q_tvfront",
+  "q_photo",
+  "q_letter",
+  "q_liftdoor",
+  "q_books",
+  "q_enlarger",
+  "q_zinc",
+  "q_wax",
+  "q_night"
  ],
  "cut": []
 }
