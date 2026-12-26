@@ -1,10 +1,10 @@
 // @vitest-environment happy-dom
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { expect, it, vi } from 'vitest'
-import { mockThree, seen, shell, wait } from '../../../shared/horror/testkit'
+import { seen, shell, wait } from '../../../shared/horror/testkit'
 import { readThings } from '../../../shared/things'
 import { ENDS, LINES } from '../src/sim/text'
-vi.mock('three', mockThree as never)
+vi.mock('three', async load => (await import('../../../shared/horror/testkit')).mockThree(load as never))
 it('у каждой вещи есть свой рисунок, лишних рисунков в загрузке нет', async () => { const { TEX } = await import('../src/view/scene'), lib = readThings(new Uint8Array(readFileSync('public/things.bin')).buffer), used = new Set<string>(); for (const l of lib.values()) for (const p of l) if (p.m !== 'glow') used.add(p.m); expect([...used].filter(m => !TEX.includes(m))).toEqual([]); expect(TEX.filter(t => !existsSync(`public/tex/${t}.webp`))).toEqual([]) })
 it('у каждой реплики есть голос', () => { expect(Object.keys(LINES).filter(k => !['ogg', 'm4a'].every(e => existsSync(`public/snd/v_${k}.${e}`)))).toEqual([]); expect(readdirSync('public/snd').length).toBeGreaterThan(150) })
 it('игра собирается: меню, новая партия, голова, лапы, пауза, продолжение', async () => {

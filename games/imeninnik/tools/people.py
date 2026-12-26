@@ -45,7 +45,7 @@ def skull(a, t, S):
 HC = (0, .1, .012) # середина головы относительно сустава
 def head(name, tex, S, ears=True, hair=None, k=1, ey=.1, tv=.56, zoom=1.0):
     """ey, tv: на какой высоте глаза на лепке и на рисунке"""
-    m = M(name, False); na, nt = 64, 44; V, F, U = [], [], []; pt = [[skull(-P + 2 * P * i / na, j / nt, S) for i in range(na + 1)] for j in range(nt + 1)]
+    m = M(name, False); na, nt = 50, 36; V, F, U = [], [], []; pt = [[skull(-P + 2 * P * i / na, j / nt, S) for i in range(na + 1)] for j in range(nt + 1)]
     def uv(i, j): a = -P + 2 * P * i / na; aa = min(abs(a), P * .62); u = .5 + math.copysign((math.sin(min(aa, 1.15)) * .4 + max(0, aa - 1.15) * .12), a) * zoom; y = -math.cos(P * j / nt); return (max(.01, min(.99, u)), max(.01, min(.99, tv + (y - ey) * .5 * S.get('vz', .92) * zoom)))
     for j in range(nt + 1): V += [tuple(p * k + Vector(HC) * k) for p in pt[j]]
     W = na + 1
@@ -102,7 +102,7 @@ def mother():
 def father():
     m = torso('father', 'suit', .172, .115, .195, 0, .02); V = lambda s: [(s * .006, .1, .148), (s * .052, .36, .118), (s * .06, .455, .06)]
     m.sheet(lambda u, v: Vector(((u - .5) * 2 * (.006 + .055 * v), .12 + v * .33, .153 - .012 * (u * 2 - 1) ** 2 - .055 * v ** 2.2)), 8, 12, 'shirt', (.4, 1)); [m.tube([(0, .435 - i * .022, .102 + min(.055, i * .0075)) for i in range(14)], lambda t: .009 + .008 * t, 'satin', 8, 0xa02020)]; m.ball((.016, .015, .012), (0, .437, .108), 'satin', tint=0xa02020, n=10)
-    for s in (-1, 1): m.sheet(lambda u, v, s=s: Vector((s * (.008 + .05 * v + u * .05 * math.sin(v * P * .8 + .3)), .1 + v * .36, .158 - .06 * v ** 2.2 - .02 * u)), 5, 12, 'suit', (.1, .5), tint=0xd8d8d8); m.soft(.05, .05, .1, (s * .038, .468, .03), 'shirt', (0, s * .5, 0), e=.4, n=6)
+    for s in (-1, 1): m.sheet(lambda u, v, s=s: Vector((s * (.008 + .05 * v + u * .05 * math.sin(v * P * .8 + .3)), .1 + v * .36, .158 - .06 * v ** 2.2 - .02 * u)), 5, 12, 'suit', (.1, .5), tint=0xd8d8d8); m.soft(.04, .034, .075, (s * .036, .46, .042), 'shirt', (.3, s * .6, s * .25), e=.25, n=6)
     [m.ball(.007, (.012, y, .162), 'leather', n=7) for y in (.02, .08)]; m.box(.055, .02, .006, (.095, .3, .118), 'shirt', .002, (0, .5, .1))
     m = M('father_hips', False); loft(m, [(-.16, 0, 0, .19, .14), (-.06, 0, .004, .185, .14), (.05, 0, .01, .172, .13), (.12, 0, .01, .168, .128)], 'suit', 32, fold=.015); nek('father', tint=0xe8c8b8, a=.056); limb('father_arm', 'suit', .062, .052, .29); limb('father_fore', 'suit', .052, .042, .235, cuff='shirt'); hand('father_hand', tint=0xe8c8b8, k=1.1, long=1.1); limb('father_thigh', 'suit', .092, .068, .43); limb('father_shin', 'suit', .068, .056, .42, bulge=.02); shoe('father_foot')
     H = cap('hairdark', lambda a, y: .008 + .01 * max(0, y) * (1 + math.cos(a)), lambda a: .5 + .06 * math.cos(a * 3) if abs(a) < 1.1 else (.12 if abs(a) < 1.9 else -.55)); S = dict(w=.077, h=.12, jaw=.86, nose=1.15, ear=0xe0b8a8); head('father_head', 'facefather', S, True, H); head('father_mad', 'madfather', dict(S, open=.6, sock=1.9), True, H)
@@ -122,7 +122,7 @@ def boy():
     K = 1.42; m = torso('boy', 'shirt', .15, .1, .155); m.at(0, .455, .078); bow(m, .06); m.at(); [m.ball(.006, (0, y, .113 + .004 * (y > .2)), 'porcelain', n=7) for y in (0, .1, .2, .3)]; [m.tube([(s * .065, -.06, .108), (s * .07, .2, .118), (s * .085, .36, .1), (s * .085, .43, 0), (s * .06, .25, -.11), (s * .05, -.05, -.108)], .008, 'coats', 6) for s in (-1, 1)]
     L = M('boy_hips', False); loft(L, [(-.15, 0, 0, .178, .135), (-.04, 0, 0, .172, .13), (.06, 0, 0, .156, .115), (.12, 0, 0, .152, .11)], 'coats', 30); nek('boy', tint=0xf4e0d4, a=.046); limb('boy_arm', 'shirt', .056, .046, .29); limb('boy_fore', 'shirt', .046, .036, .25, cuff='shirt'); hand('boy_hand', tint=0xf4e0d4, long=1.25, k=1.05)
     T = limb('boy_thigh', 'skin', .066, .05, .43, 0xf0dcd0); loft(T, [(-.27, 0, 0, .1, .1), (-.12, 0, 0, .1, .1), (0, 0, 0, .092, .092)], 'coats', 22); S_ = limb('boy_shin', 'skin', .05, .036, .42, 0xf0dcd0, bulge=.2); loft(S_, [(-.42, 0, 0, .04, .04), (-.25, 0, 0, .055, .057), (-.1, 0, 0, .053, .054)], 'cloth', 18); shoe('boy_foot')
-    H = cap('hairfair', lambda a, y: .011 + .008 * max(0, y), lambda a: .42 + .03 * math.sin(a * 9) if abs(a) < 1.1 else (.0 if abs(a) < 1.7 else -.55), wave=.0012); S = dict(w=.076, h=.108, jaw=.72, nose=.55, cheek=1.9, d=.092); head('boy_head', 'faceboy', S, True, H, K); head('boy_true', 'facetrue', dict(S, h=.125, jaw=.95, nose=.2, sock=2.6, open=.8, cheek=.4), True, H, K * 1.04)
+    H = cap('hairfair', lambda a, y: .011 + .008 * max(0, y), lambda a: .42 + .03 * math.sin(a * 9) if abs(a) < 1.1 else (.0 if abs(a) < 1.7 else -.55), wave=.0012); S = dict(w=.083, h=.1, jaw=.74, nose=.5, cheek=1.9, d=.093); head('boy_head', 'faceboy', S, True, H, K); head('boy_true', 'facetrue', dict(S, h=.125, jaw=.95, nose=.2, sock=2.6, open=.8, cheek=.4), True, H, K * 1.04)
 # ---------- костюмы
 def mask(name, tex, f, ears, S, n=420):
     """голова костюма: полый шар, лицо спереди рисунком, снизу видно изнанку"""
